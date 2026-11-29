@@ -647,17 +647,15 @@
       playNeuralMp3('ar', item[1], item[0]);
     }
 
-    // Complete 4-Part Completion Sequence (Male Neural MP3 Only):
-    // 1. Short "Masha'Allah" -> 2. Arabic Name -> 3. Urdu Meaning -> 4. English Meaning
+    // Direct 3-Part Completion Sequence (No Masha'Allah / Barak'Allah):
+    // 1. Arabic Name -> 2. Urdu Meaning -> 3. English Meaning
     function speakCompletionSequence() {
       const item = NAMES_99[state.levelIdx];
       if (!item) return;
       const idx = item[0];
-      playShortPraiseMp3('mashaallah', 'ما شاء الله', function () {
-        playNeuralMp3('ar', item[1], idx, function () {
-          playNeuralMp3('ur', item[4], idx, function () {
-            playNeuralMp3('en', item[3], idx);
-          });
+      playNeuralMp3('ar', item[1], idx, function () {
+        playNeuralMp3('ur', item[4], idx, function () {
+          playNeuralMp3('en', item[3], idx);
         });
       });
     }
@@ -1887,7 +1885,6 @@
           document.getElementById('modalSaveImageSheet').classList.remove('hidden');
         }
 
-        playShortPraiseMp3('barakallah', 'بارك الله فيك');
       });
 
       document.getElementById('btnNativeShareCard').addEventListener('click', function () {

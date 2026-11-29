@@ -1859,7 +1859,7 @@
       mainCat: "qaaf_2d",
       title: "QAAF Games",
       icon: "\ud83c\udfae",
-      path: "qaaf-games/qaaf-games.html?v=64.0"
+      path: "qaaf-games/qaaf-games.html?v=115.0"
     },
     {
       id: "quran_game_01_birr",
@@ -1954,7 +1954,7 @@
               '<div class="text-[11px] text-slate-400 truncate">Simple Puzzles, Quiz &amp; Builder</div>' +
             '</div>' +
           '</div>' +
-          '<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">5 Games &#9654;</span>' +
+          '<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">6 Games &#9654;</span>' +
         '</button>' +
 
         /* Category 2: QAAF Quranic Games */
@@ -5425,7 +5425,7 @@
     size: "1.2 MB",
     installed: true,
     blockedByParent: false,
-    externalFile: "./qaaf-games/games/coloring.html?v=114.0"
+    externalFile: "./qaaf-games/games/coloring.html?v=115.0"
   };
   if (typeof gamesData !== "undefined" && Array.isArray(gamesData)) {
     if (!gamesData.some(function(g) { return g && (g.id === "g_coloring" || g.slug === "coloring"); })) {
@@ -5463,5 +5463,48 @@
         g.size = "4.9 MB";
       }
     });
+  }
+})();
+
+
+// === QAAF V115 FIX ACCOUNT PROFILE MODAL & COLORING V115 ===
+(function initQaafV115FixAccountModalAndProfileBtn() {
+  var origOpenAcc115 = window.openAccountModal;
+  window.openAccountModal = function() {
+    if (origOpenAcc115) origOpenAcc115.apply(this, arguments);
+    var am = document.getElementById("accountModal");
+    if (am) {
+      am.classList.remove("hidden");
+      am.style.display = "flex";
+      am.style.zIndex = "1360";
+    }
+    if (typeof syncAccountUI === "function") syncAccountUI();
+  };
+
+  var origCloseAcc115 = window.closeAccountModal;
+  window.closeAccountModal = function() {
+    if (origCloseAcc115) origCloseAcc115.apply(this, arguments);
+    var am = document.getElementById("accountModal");
+    if (am) {
+      am.classList.add("hidden");
+      am.style.display = "";
+    }
+  };
+
+  var accBtn = document.getElementById("accountBtn");
+  if (accBtn) {
+    accBtn.removeAttribute("onclick");
+    accBtn.onclick = function(ev) {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      window.openAccountModal();
+    };
+  }
+  var drwAuthBtn = document.getElementById("drawerAuthModalBtn");
+  if (drwAuthBtn) {
+    drwAuthBtn.onclick = function(ev) {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      if (typeof closeQaafProfileDrawer === "function") closeQaafProfileDrawer();
+      window.openAccountModal();
+    };
   }
 })();
