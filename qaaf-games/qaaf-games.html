@@ -5624,5 +5624,54 @@
   }
 })();
 </script>
+<!-- QAAF V116 WORDSEARCH SIDE TRANSLATIONS RESTORED -->
+<script id="qaafV116WsSideTrans">
+(function qaafV116RestoreSideTranslationsInWsBanner() {
+  function renderThreeLangWsTargetBanner() {
+    var spotCard = document.getElementById("wsSpotlightCard");
+    var stageData = (typeof getCurrentWordSearchStageData === "function") ? getCurrentWordSearchStageData() : null;
+    if (!spotCard || !stageData || typeof appState === "undefined") return;
+    var item = stageData.items[appState.wsActiveItemIdx] || stageData.items[0];
+    if (!item) return;
+
+    var lang = appState.wsLang || "en";
+    var mainWord = (lang === "ur") ? item.ur : ((lang === "ar") ? item.ar : item.en);
+    var mainFont = (lang === "ur") ? "font-urdu" : ((lang === "ar") ? "font-arabic" : "font-english");
+
+    var leftWord = (lang === "en") ? item.ar : item.en;
+    var leftFont = (lang === "en") ? "font-arabic" : "font-english";
+    var rightWord = (lang === "ur") ? item.ar : item.ur;
+    var rightFont = (lang === "ur") ? "font-arabic" : "font-urdu";
+
+    spotCard.innerHTML =
+      "<div onclick=\x27speakActiveWordSearchItem()\x27 dir=\x27ltr\x27 class=\x27cursor-pointer flex items-center justify-between gap-2 w-full py-0.5 px-1\x27>" +
+        "<span class=\x27ws-v113-sub-word " + leftFont + " text-xs sm:text-sm font-bold shrink-0\x27>" + leftWord + "</span>" +
+        "<div class=\x27flex items-center justify-center gap-2.5 min-w-0\x27>" +
+          "<span class=\x27text-4xl sm:text-5xl leading-none shrink-0\x27>" + item.emoji + "</span>" +
+          "<span class=\x27ws-v113-main-word " + mainFont + " text-2xl sm:text-3xl font-extrabold tracking-wide leading-tight truncate\x27>" + mainWord + "</span>" +
+        "</div>" +
+        "<span class=\x27ws-v113-sub-word " + rightFont + " text-xs sm:text-sm font-bold shrink-0\x27>" + rightWord + "</span>" +
+      "</div>";
+  }
+
+  function wrapWsV116() {
+    if (typeof window.updateWordSearchUI === "function" && !window.__qaafV116WsWrapped) {
+      window.__qaafV116WsWrapped = true;
+      var prevWs = window.updateWordSearchUI;
+      window.updateWordSearchUI = function() {
+        prevWs.apply(this, arguments);
+        renderThreeLangWsTargetBanner();
+      };
+      renderThreeLangWsTargetBanner();
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function() { setTimeout(wrapWsV116, 280); });
+  } else {
+    setTimeout(wrapWsV116, 280);
+  }
+})();
+</script>
 </body>
 </html>
