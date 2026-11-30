@@ -1954,7 +1954,7 @@
               '<div class="text-[11px] text-slate-400 truncate">Simple Puzzles, Quiz &amp; Builder</div>' +
             '</div>' +
           '</div>' +
-          '<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">6 Games &#9654;</span>' +
+          '<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">5 Games &#9654;</span>' +
         '</button>' +
 
         /* Category 2: QAAF Quranic Games */
@@ -1984,7 +1984,7 @@
               '<div class="text-[11px] text-slate-400 truncate">3D Adventures for Older Kids</div>' +
             '</div>' +
           '</div>' +
-          '<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-sky-500/20 text-sky-300 border border-sky-500/30 shrink-0">1 Game &#9662;</span>' +
+          '<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-sky-500/20 text-sky-300 border border-sky-500/30 shrink-0">2 Games &#9662;</span>' +
         '</button>' +
       '</div>';
 
