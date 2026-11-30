@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Apex Alpine Racing</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; inline-size: 100%; block-size: 100%; overflow: hidden; }
+    body { background: #101c24; color: #f0f7f5; font-family: system-ui, sans-serif; }
+    main {
+      position: relative; inline-size: 100%; block-size: 100vh; block-size: 100dvh;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right)
+               env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    canvas { display: block; inline-size: 100%; block-size: 100%; touch-action: none; }
+    #loading {
+      position: absolute; inset: 0; display: grid; place-content: center; justify-items: center;
+      gap: .75rem; text-align: center; background: #101c24; padding: 1rem;
+    }
+    [hidden] { display: none !important; }
+    button {
+      min-block-size: 48px; padding: .6rem 1.35rem; border: 1px solid #79e2c8;
+      border-radius: .5rem; background: #193a3a; color: inherit; font: inherit; cursor: pointer;
+    }
+    progress { width: min(72vw, 360px); accent-color: #79e2c8; }
+    #status { margin: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <canvas id="unity-canvas" tabindex="0" aria-label="قاف بائیک ریسنگ"></canvas>
+    <div id="loading">
+      <button id="start" type="button">گیم کھولیں</button>
+      <p id="status" role="status"></p>
+      <progress id="progress" max="1" value="0" aria-label="گیم کی لوڈنگ" hidden></progress>
+    </div>
+  </main>
+  <script>
+    const canvas = document.getElementById("unity-canvas");
+    const loading = document.getElementById("loading");
+    const start = document.getElementById("start");
+    const progress = document.getElementById("progress");
+    const status = document.getElementById("status");
+    const build = "Build/";
+
+    function linkTouchInput(game) {
+      const active = new Map();
+      function send(event, phase) {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+        game.SendMessage("Apex Racing", "ReceiveWebTouch",
+          [event.pointerId, phase, x.toFixed(5), y.toFixed(5)].join(","));
+      }
+      canvas.addEventListener("pointerdown", event => {
+        if (event.pointerType === "mouse") return;
+        event.preventDefault();
+        active.set(event.pointerId, event);
+        canvas.setPointerCapture(event.pointerId);
+        send(event, "b");
+      });
+      canvas.addEventListener("pointermove", event => {
+        if (!active.has(event.pointerId)) return;
+        active.set(event.pointerId, event);
+        send(event, "m");
+      });
+      function end(event, phase) {
+        if (active.delete(event.pointerId)) send(event, phase);
+      }
+      canvas.addEventListener("pointerup", event => end(event, "e"));
+      canvas.addEventListener("pointercancel", event => end(event, "c"));
+      canvas.addEventListener("lostpointercapture", event => {
+        const previous = active.get(event.pointerId);
+        if (previous) end(previous, "c");
+      });
+      window.addEventListener("blur", () => {
+        for (const event of active.values()) send(event, "c");
+        active.clear();
+      });
+    }
+
+    function showError(error) {
+      console.error(error);
+      status.textContent = "گیم کھل نہیں سکی۔ صفحہ دوبارہ لوڈ کریں۔";
+      progress.hidden = true;
+      start.hidden = true;
+    }
+
+    start.addEventListener("click", () => {
+      start.hidden = true;
+      progress.hidden = false;
+      status.textContent = "گیم لوڈ ہو رہی ہے…";
+      const loader = document.createElement("script");
+      loader.src = build + "Web.loader.js";
+      loader.onerror = showError;
+      loader.onload = () => {
+        const config = {
+          dataUrl: build + "Web.data.unityweb",
+          frameworkUrl: build + "Web.framework.js.unityweb",
+          codeUrl: build + "Web.wasm.unityweb",
+          streamingAssetsUrl: "StreamingAssets",
+          companyName: "Qaaf",
+          productName: "Apex Alpine Racing",
+          productVersion: "1.0",
+          matchWebGLToCanvasSize: true,
+          devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.25)
+        };
+        createUnityInstance(canvas, config, value => { progress.value = value; })
+          .then(game => {
+            linkTouchInput(game);
+            loading.hidden = true;
+            canvas.focus();
+          })
+          .catch(showError);
+      };
+      document.body.appendChild(loader);
+    }, { once: true });
+  </script>
+</body>
+</html>

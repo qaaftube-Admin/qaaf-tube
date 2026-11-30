@@ -5512,8 +5512,8 @@
 
 // === QAAF V117 LIGHT NAV/CONTACT FIX & 3D BIKE RACING ===
 (function initQaafV117LightFooterAnd3DBikeRacing() {
-  var BIKE_3D_ENTRY = "./Qaaf 3d games/02-Bike Racing/02-Web-Upload/games-3d/bike-racing/index.html";
-  var BIKE_3D_SIZE = "3D WebGL";
+  var BIKE_3D_ENTRY = "./games-3d/bike-racing/index.html";
+  var BIKE_3D_SIZE = "7.6 MB";
 
   // A. Fix Light Mode Bottom Nav (Pure White + Crisp Dark Icons) & Contact Button (Deep Green + White Text)
   if (!document.getElementById("qaafV117LightNavFixCss")) {
