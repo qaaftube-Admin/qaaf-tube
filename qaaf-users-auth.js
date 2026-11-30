@@ -5508,3 +5508,85 @@
     };
   }
 })();
+
+
+// === QAAF V117 LIGHT NAV/CONTACT FIX & 3D BIKE RACING ===
+(function initQaafV117LightFooterAnd3DBikeRacing() {
+  var BIKE_3D_ENTRY = "./Qaaf 3d games/02-Bike Racing/02-Web-Upload/games-3d/bike-racing/index.html";
+  var BIKE_3D_SIZE = "3D WebGL";
+
+  // A. Fix Light Mode Bottom Nav (Pure White + Crisp Dark Icons) & Contact Button (Deep Green + White Text)
+  if (!document.getElementById("qaafV117LightNavFixCss")) {
+    var st = document.createElement("style");
+    st.id = "qaafV117LightNavFixCss";
+    st.textContent = [
+      "body.qaaf-light-mode #qaafMobileBottomNav {",
+      "  background: #ffffff !important;",
+      "  background-color: #ffffff !important;",
+      "  border-top: 1px solid #cbd5e1 !important;",
+      "  box-shadow: 0 -2px 12px rgba(15,23,42,0.08) !important;",
+      "}",
+      "body.qaaf-light-mode #qaafMobileBottomNav button {",
+      "  color: #334155 !important;",
+      "  opacity: 1 !important;",
+      "}",
+      "body.qaaf-light-mode #qaafMobileBottomNav button svg {",
+      "  stroke: currentColor !important;",
+      "  opacity: 1 !important;",
+      "}",
+      "body.qaaf-light-mode #qaafMobileBottomNav button.text-emerald-400,",
+      "body.qaaf-light-mode #qaafMobileBottomNav button.text-white,",
+      "body.qaaf-light-mode #qaafMobileBottomNav button[data-active=\x271\x27] {",
+      "  color: #164e3a !important;",
+      "  font-weight: 800 !important;",
+      "}",
+      "body.qaaf-light-mode #regionalPromoBar {",
+      "  background: #ffffff !important;",
+      "  background-image: none !important;",
+      "  border-top: 1px solid #cbd5e1 !important;",
+      "  color: #0f172a !important;",
+      "}",
+      "body.qaaf-light-mode #promoTickerLink {",
+      "  color: #0f172a !important;",
+      "  font-weight: 700 !important;",
+      "}",
+      "body.qaaf-light-mode #qaafPromoRightFixedBtn,",
+      "body.qaaf-light-mode #regionalPromoBar button {",
+      "  background: #164e3a !important;",
+      "  background-color: #164e3a !important;",
+      "  border: 1px solid #164e3a !important;",
+      "  color: #ffffff !important;",
+      "  font-weight: 800 !important;",
+      "}",
+      "body.qaaf-light-mode #promoRegionTag {",
+      "  background: #b45309 !important;",
+      "  color: #ffffff !important;",
+      "}"
+    ].join("\n");
+    document.head.appendChild(st);
+  }
+
+  // B. Register New 3D Bike Racing Game in 3D Games Section
+  var NEW_3D_BIKE_GAME = {
+    id: "3dg_bike_racing",
+    slug: "bike-racing-3d",
+    category: "qaaf_3d",
+    icon: "🏍️",
+    title: "Bike Racing 3D",
+    desc: "High-Speed Halal 3D Bike Racing Championship",
+    size: BIKE_3D_SIZE,
+    installed: true,
+    blockedByParent: false,
+    externalFile: BIKE_3D_ENTRY
+  };
+  if (typeof gamesData !== "undefined" && Array.isArray(gamesData)) {
+    var exIdx = gamesData.findIndex(function(g) { return g && g.id === "3dg_bike_racing"; });
+    if (exIdx === -1) gamesData.push(NEW_3D_BIKE_GAME);
+    else gamesData[exIdx] = Object.assign(gamesData[exIdx], NEW_3D_BIKE_GAME);
+  }
+  if (Array.isArray(window.qaaf3dGamesList)) {
+    var ex3 = window.qaaf3dGamesList.findIndex(function(g) { return g && g.id === "3dg_bike_racing"; });
+    if (ex3 === -1) window.qaaf3dGamesList.push(NEW_3D_BIKE_GAME);
+    else window.qaaf3dGamesList[ex3] = Object.assign(window.qaaf3dGamesList[ex3], NEW_3D_BIKE_GAME);
+  }
+})();

@@ -5207,5 +5207,272 @@
   setInterval(applyQaafAutoTheme, 1000);
 })();
 </script>
+<!-- QAAF V117 ALPHABET SPOTLIGHT & LINE MATCHING -->
+<script id="qaafV117AlphaLineMatch">
+(function qaafV117AlphabetSpotlightAndLineMatch() {
+  var LINE_COLORS = ["#10b981", "#0ea5e9", "#f59e0b"];
+  var activeFocusIdx = 0;
+  var dragFromLetterIdx = null;
+  var dragCurPt = null;
+
+  if (!document.getElementById("qaafV117AlphaStyle")) {
+    var st = document.createElement("style");
+    st.id = "qaafV117AlphaStyle";
+    st.textContent = [
+      "#alphaShowcaseGrid.qaaf-alpha-spotlight-row { display: flex !important; align-items: center !important; justify-content: center !important; gap: 10px !important; }",
+      ".qaaf-alpha-card-active { flex: 1.55 !important; transform: scale(1.03); border: 2.5px solid #f59e0b !important; background: linear-gradient(180deg, rgba(16,185,129,0.16) 0%, rgba(245,158,11,0.12) 100%) !important; box-shadow: 0 8px 22px rgba(245,158,11,0.22) !important; z-index: 3; }",
+      ".qaaf-alpha-card-side { flex: 0.85 !important; transform: scale(0.90); opacity: 0.78; border: 1px solid rgba(148,163,184,0.35) !important; }",
+      ".qaaf-alpha-card-side:hover { opacity: 1; transform: scale(0.95); }",
+      "#alphaLineMatchArea { position: relative; touch-action: none; user-select: none; }",
+      "#alphaMatchSvgCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; overflow: visible; }",
+      ".qaaf-match-dot { width: 14px; height: 14px; border-radius: 999px; border: 2.5px solid #fbbf24; background: #0f172a; shrink: 0; transition: transform 0.15s ease, background 0.15s ease; }",
+      "body.theme-light .qaaf-match-dot { background: #ffffff; border-color: #164e3a; }",
+      ".qaaf-match-dot.matched { background: #10b981 !important; border-color: #059669 !important; transform: scale(1.18); }",
+      "@keyframes qaafWrongShake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }",
+      ".qaaf-shake { animation: qaafWrongShake 0.3s ease; }"
+    ].join("\n");
+    document.head.appendChild(st);
+  }
+
+  function getOrderedFocusDisplay(letters) {
+    // Always place activeFocusIdx in the CENTER (index 1 of 3) so it is BIG in the middle and others on sides!
+    if (letters.length !== 3) return letters.map(function(it, i) { return { item: it, idx: i }; });
+    var others = [0, 1, 2].filter(function(i) { return i !== activeFocusIdx; });
+    return [
+      { item: letters[others[0]], idx: others[0], isCenter: false },
+      { item: letters[activeFocusIdx], idx: activeFocusIdx, isCenter: true },
+      { item: letters[others[1]], idx: others[1], isCenter: false }
+    ];
+  }
+
+  function renderSpotlightShowcase() {
+    var stageObj = (typeof getCurrentAlphabetStageData === "function") ? getCurrentAlphabetStageData() : null;
+    var showcaseEl = document.getElementById("alphaShowcaseGrid");
+    if (!stageObj || !showcaseEl) return;
+    var letters = stageObj.letters;
+    if (activeFocusIdx >= letters.length) activeFocusIdx = 0;
+
+    showcaseEl.className = "qaaf-alpha-spotlight-row";
+    var arranged = getOrderedFocusDisplay(letters);
+    showcaseEl.innerHTML = arranged.map(function(entry) {
+      var item = entry.item;
+      var isC = entry.isCenter;
+      var isDone = (appState.alphaMatchedIds || []).indexOf(entry.idx) !== -1;
+      var meaning = (appState.uiLang === "en") ? item.wordEn : item.wordUr;
+      var cls = isC ? "qaaf-alpha-card-active" : "qaaf-alpha-card-side";
+      return "<button type=\x27button\x27 onclick=\x27window.qaafAlphaFocusCard(" + entry.idx + ")\x27 class=\x27card-3d relative transition-all duration-200 flex flex-col items-center text-center " + cls + (isC ? " p-3 sm:p-4" : " p-1.5 sm:p-2") + "\x27>" +
+        (isDone ? "<span class=\x27absolute top-1 right-1 text-[11px]\x27>✅</span>" : "") +
+        "<div class=\x27rounded-2xl bg-amber-400/20 border-2 border-amber-400 flex items-center justify-center font-arabic font-bold text-amber-300 mb-1 " + (isC ? "w-14 h-14 sm:w-16 sm:h-16 text-3xl sm:text-4xl" : "w-9 h-9 sm:w-10 sm:h-10 text-xl sm:text-2xl") + "\x27>" + item.char + "</div>" +
+        "<div class=\x27font-arabic font-bold text-emerald-300 " + (isC ? "text-base sm:text-lg" : "text-xs") + "\x27>" + item.nameAr + "</div>" +
+        "<div class=\x27flex items-center justify-center gap-1 flex-wrap mt-0.5 " + (isC ? "text-xs sm:text-sm" : "text-[10px]") + "\x27>" +
+          "<span class=\x27" + (isC ? "text-lg" : "text-sm") + "\x27>" + item.emoji + "</span>" +
+          "<span class=\x27font-arabic font-bold text-white\x27>" + item.wordAr + "</span>" +
+          (isC ? "<span class=\x27text-[11px] text-slate-400\x27>(" + meaning + ")</span>" : "") +
+        "</div>" +
+      "</button>";
+    }).join("");
+  }
+
+  window.qaafAlphaFocusCard = function(idx) {
+    activeFocusIdx = idx;
+    var stageObj = getCurrentAlphabetStageData();
+    var item = stageObj && stageObj.letters[idx];
+    if (item && typeof speakArabicLetter === "function") speakArabicLetter(item.char, item.nameAr, item.wordAr);
+    renderSpotlightShowcase();
+  };
+
+  function getDotCenterRel(el, containerRect) {
+    var r = el.getBoundingClientRect();
+    return { x: (r.left + r.width / 2) - containerRect.left, y: (r.top + r.height / 2) - containerRect.top };
+  }
+
+  function makeSmoothCurvePath(p1, p2) {
+    var midX = (p1.x + p2.x) / 2;
+    return "M " + p1.x + " " + p1.y + " C " + midX + " " + p1.y + ", " + midX + " " + p2.y + ", " + p2.x + " " + p2.y;
+  }
+
+  function redrawAlphaMatchLines() {
+    var area = document.getElementById("alphaLineMatchArea");
+    var svg = document.getElementById("alphaMatchSvgCanvas");
+    if (!area || !svg) return;
+    var rect = area.getBoundingClientRect();
+    var pathsHtml = "";
+
+    // Draw all permanently matched curved colored lines
+    (appState.alphaMatchedIds || []).forEach(function(mIdx) {
+      var lDot = area.querySelector("[data-alpha-letter-dot=\x27" + mIdx + "\x27]");
+      var wDot = area.querySelector("[data-alpha-word-dot=\x27" + mIdx + "\x27]");
+      if (!lDot || !wDot) return;
+      var p1 = getDotCenterRel(lDot, rect);
+      var p2 = getDotCenterRel(wDot, rect);
+      var col = LINE_COLORS[mIdx % LINE_COLORS.length];
+      pathsHtml += "<path d=\x27" + makeSmoothCurvePath(p1, p2) + "\x27 fill=\x27none\x27 stroke=\x27" + col + "\x27 stroke-width=\x274.5\x27 stroke-linecap=\x27round\x27 opacity=\x270.95\x27 />";
+      pathsHtml += "<circle cx=\x27" + p1.x + "\x27 cy=\x27" + p1.y + "\x27 r=\x275\x27 fill=\x27" + col + "\x27 />";
+      pathsHtml += "<circle cx=\x27" + p2.x + "\x27 cy=\x27" + p2.y + "\x27 r=\x275\x27 fill=\x27" + col + "\x27 />";
+    });
+
+    // Draw active dragging line following finger / mouse
+    if (dragFromLetterIdx !== null && dragCurPt) {
+      var srcDot = area.querySelector("[data-alpha-letter-dot=\x27" + dragFromLetterIdx + "\x27]");
+      if (srcDot) {
+        var sp = getDotCenterRel(srcDot, rect);
+        pathsHtml += "<path d=\x27" + makeSmoothCurvePath(sp, dragCurPt) + "\x27 fill=\x27none\x27 stroke=\x27#f59e0b\x27 stroke-width=\x274.5\x27 stroke-dasharray=\x278 5\x27 stroke-linecap=\x27round\x27 />";
+        pathsHtml += "<circle cx=\x27" + dragCurPt.x + "\x27 cy=\x27" + dragCurPt.y + "\x27 r=\x276\x27 fill=\x27#f59e0b\x27 />";
+      }
+    }
+    svg.innerHTML = pathsHtml;
+  }
+
+  function attemptAlphaMatch(letterIdx, wordIdx) {
+    var stageObj = getCurrentAlphabetStageData();
+    if (!stageObj) return;
+    if (appState.alphaMatchedIds.indexOf(letterIdx) !== -1 || appState.alphaMatchedIds.indexOf(wordIdx) !== -1) return;
+    if (letterIdx === wordIdx) {
+      appState.alphaMatchedIds.push(letterIdx);
+      appState.alphaSelectedLetterIdx = null;
+      if (typeof addStars === "function") addStars(3);
+      if (typeof speakMashaAllah === "function") speakMashaAllah();
+      var nextUnmatched = [0, 1, 2].find(function(i) { return i < stageObj.letters.length && appState.alphaMatchedIds.indexOf(i) === -1; });
+      if (nextUnmatched !== undefined) activeFocusIdx = nextUnmatched;
+      renderSpotlightShowcase();
+      renderLineMatchBoard();
+      if (appState.alphaMatchedIds.length === stageObj.letters.length) {
+        setTimeout(function() { if (typeof addStars === "function") addStars(10); if (typeof openCelebrationModal === "function") openCelebrationModal(10); }, 650);
+      }
+    } else {
+      if (typeof playHalalTactileClick === "function") playHalalTactileClick("tap");
+      var badBtn = document.querySelector("[data-alpha-word-btn=\x27" + wordIdx + "\x27]");
+      if (badBtn) {
+        badBtn.classList.add("qaaf-shake");
+        setTimeout(function() { badBtn.classList.remove("qaaf-shake"); }, 350);
+      }
+      appState.alphaSelectedLetterIdx = null;
+      redrawAlphaMatchLines();
+    }
+  }
+
+  function renderLineMatchBoard() {
+    var stageObj = (typeof getCurrentAlphabetStageData === "function") ? getCurrentAlphabetStageData() : null;
+    var leftCol = document.getElementById("alphaMatchLettersCol");
+    var rightCol = document.getElementById("alphaMatchWordsCol");
+    if (!stageObj || !leftCol || !rightCol) return;
+
+    var counterEl = document.getElementById("alphaMatchedCounter");
+    if (counterEl) counterEl.textContent = appState.alphaMatchedIds.length + " / " + stageObj.letters.length;
+
+    var parentGrid = leftCol.closest(".grid.grid-cols-2");
+    if (parentGrid) {
+      parentGrid.id = "alphaLineMatchArea";
+      parentGrid.className = "grid grid-cols-2 gap-10 sm:gap-16 relative";
+      if (!document.getElementById("alphaMatchSvgCanvas")) {
+        var svgEl = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svgEl.id = "alphaMatchSvgCanvas";
+        parentGrid.appendChild(svgEl);
+      }
+    }
+
+    var letters = stageObj.letters;
+    var isRtl = (document.documentElement.dir === "rtl");
+    leftCol.innerHTML = letters.map(function(item, idx) {
+      var isMatched = appState.alphaMatchedIds.indexOf(idx) !== -1;
+      var isSel = (appState.alphaSelectedLetterIdx === idx || dragFromLetterIdx === idx);
+      var cls = isMatched ? "btn-3d-emerald" : (isSel ? "btn-3d-gold" : "btn-3d-dark");
+      var dotHtml = "<span data-alpha-letter-dot=\x27" + idx + "\x27 class=\x27qaaf-match-dot " + (isMatched ? "matched" : "") + "\x27></span>";
+      var bodyHtml = "<div class=\x27flex items-center gap-2 font-arabic\x27><span class=\x27text-2xl font-bold\x27>" + item.char + "</span><span class=\x27text-xs sm:text-sm\x27>" + item.nameAr + "</span></div>";
+      return "<div data-alpha-letter-btn=\x27" + idx + "\x27 class=\x27" + cls + " w-full py-2.5 px-3 flex items-center justify-between cursor-grab active:cursor-grabbing relative z-20\x27>" +
+        (isRtl ? (bodyHtml + dotHtml) : (bodyHtml + dotHtml)) +
+      "</div>";
+    }).join("");
+
+    var wordOrder = letters.map(function(item, idx) { return { item: item, idx: idx }; }).reverse();
+    rightCol.innerHTML = wordOrder.map(function(entry) {
+      var item = entry.item, idx = entry.idx;
+      var isMatched = appState.alphaMatchedIds.indexOf(idx) !== -1;
+      var meaning = (appState.uiLang === "en") ? item.wordEn : item.wordUr;
+      var cls = isMatched ? "btn-3d-emerald" : "btn-3d-dark";
+      var dotHtml = "<span data-alpha-word-dot=\x27" + idx + "\x27 class=\x27qaaf-match-dot " + (isMatched ? "matched" : "") + "\x27></span>";
+      var bodyHtml = "<div class=\x27flex items-center gap-2\x27><span class=\x27text-xl sm:text-2xl\x27>" + item.emoji + "</span><div class=\x27text-center leading-tight\x27><span class=\x27text-sm sm:text-base font-arabic font-bold block\x27>" + item.wordAr + "</span><span class=\x27text-[10px] opacity-80\x27>" + meaning + "</span></div></div>";
+      return "<div data-alpha-word-btn=\x27" + idx + "\x27 class=\x27" + cls + " w-full py-2.5 px-3 flex items-center justify-between cursor-pointer relative z-20\x27>" +
+        dotHtml + bodyHtml +
+      "</div>";
+    }).join("");
+
+    bindLineMatchPointerEvents();
+    setTimeout(redrawAlphaMatchLines, 40);
+  }
+
+  function bindLineMatchPointerEvents() {
+    var area = document.getElementById("alphaLineMatchArea");
+    if (!area || area.getAttribute("data-v117-bound") === "1") return;
+    area.setAttribute("data-v117-bound", "1");
+
+    area.addEventListener("pointerdown", function(e) {
+      var lBtn = e.target.closest ? e.target.closest("[data-alpha-letter-btn]") : null;
+      var wBtn = e.target.closest ? e.target.closest("[data-alpha-word-btn]") : null;
+      if (lBtn) {
+        var lIdx = parseInt(lBtn.getAttribute("data-alpha-letter-btn"), 10);
+        if (appState.alphaMatchedIds.indexOf(lIdx) !== -1) return;
+        e.preventDefault();
+        activeFocusIdx = lIdx;
+        dragFromLetterIdx = lIdx;
+        appState.alphaSelectedLetterIdx = lIdx;
+        var stageObj = getCurrentAlphabetStageData();
+        var it = stageObj && stageObj.letters[lIdx];
+        if (it && typeof speakArabicLetter === "function") speakArabicLetter(it.char, it.nameAr, it.wordAr);
+        renderSpotlightShowcase();
+        var rect = area.getBoundingClientRect();
+        dragCurPt = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        redrawAlphaMatchLines();
+      } else if (wBtn && appState.alphaSelectedLetterIdx !== null) {
+        var wIdx = parseInt(wBtn.getAttribute("data-alpha-word-btn"), 10);
+        attemptAlphaMatch(appState.alphaSelectedLetterIdx, wIdx);
+      }
+    });
+
+    window.addEventListener("pointermove", function(e) {
+      if (dragFromLetterIdx === null) return;
+      var rect = area.getBoundingClientRect();
+      dragCurPt = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      redrawAlphaMatchLines();
+    });
+
+    window.addEventListener("pointerup", function(e) {
+      if (dragFromLetterIdx === null) return;
+      var fromIdx = dragFromLetterIdx;
+      dragFromLetterIdx = null;
+      dragCurPt = null;
+      var el = document.elementFromPoint(e.clientX, e.clientY);
+      var wBtn = el && el.closest ? el.closest("[data-alpha-word-btn]") : null;
+      if (wBtn) {
+        var targetIdx = parseInt(wBtn.getAttribute("data-alpha-word-btn"), 10);
+        attemptAlphaMatch(fromIdx, targetIdx);
+      } else {
+        redrawAlphaMatchLines();
+      }
+    });
+
+    window.addEventListener("resize", redrawAlphaMatchLines);
+  }
+
+  function wrapAlphaV117() {
+    window.renderAlphabetStage = function() {
+      activeFocusIdx = 0;
+      appState.alphaSelectedLetterIdx = null;
+      appState.alphaMatchedIds = [];
+      renderSpotlightShowcase();
+      renderLineMatchBoard();
+    };
+    window.updateAlphabetMatchingUI = function() {
+      renderSpotlightShowcase();
+      renderLineMatchBoard();
+    };
+    renderSpotlightShowcase();
+    renderLineMatchBoard();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function() { setTimeout(wrapAlphaV117, 260); });
+  else setTimeout(wrapAlphaV117, 260);
+})();
+</script>
 </body>
 </html>
