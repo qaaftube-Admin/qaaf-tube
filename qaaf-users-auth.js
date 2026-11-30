@@ -5590,3 +5590,83 @@
     else window.qaaf3dGamesList[ex3] = Object.assign(window.qaaf3dGamesList[ex3], NEW_3D_BIKE_GAME);
   }
 })();
+
+
+// === QAAF V121 ENSURE BIKE RACING 3D CARD VISIBLE ===
+(function initQaafV121EnsureBikeRacing3DCardVisible() {
+  window.openQaafBikeRacing3DNow = function(ev) {
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+    var lang = (typeof preferredContentLang !== "undefined" && preferredContentLang) ? preferredContentLang : "en";
+    var targetUrl = "./games-3d/bike-racing/index.html?lang=" + encodeURIComponent(lang);
+    var gm = document.getElementById("qaafStandaloneGamesModal") || document.getElementById("qaafExternalGameModal");
+    var ifr = document.getElementById("qaafStandaloneGameIframe") || document.getElementById("qaafExternalGameIframe") || (gm ? gm.querySelector("iframe") : null);
+    if (gm && ifr) {
+      var ic = document.getElementById("extGameHeaderIcon");
+      var tt = document.getElementById("extGameHeaderTitle");
+      if (ic) ic.innerText = "🏍️";
+      if (tt) tt.innerText = "Bike Racing 3D";
+      ifr.src = targetUrl;
+      gm.classList.remove("hidden");
+      return;
+    }
+    // Fallback: create sleek full-screen overlay modal if standalone modal does not exist
+    var ov = document.getElementById("qaafBike3dFallbackModal");
+    if (!ov) {
+      ov = document.createElement("div");
+      ov.id = "qaafBike3dFallbackModal";
+      ov.className = "fixed inset-0 z-[1200] bg-black flex flex-col";
+      ov.innerHTML =
+        "<div class=\x22flex items-center justify-between px-3 py-2 bg-[#0d1118] border-b border-slate-800\x22>" +
+          "<span class=\x22text-sm font-extrabold text-white flex items-center gap-2\x22><span>🏍️</span><span>Bike Racing 3D</span></span>" +
+          "<button type=\x22button\x22 onclick=\x22var m=document.getElementById(\x27qaafBike3dFallbackModal\x27);if(m){m.querySelector(\x27iframe\x27).src=\x27about:blank\x27;m.classList.add(\x27hidden\x27);}\x22 class=\x22bg-emerald-700 hover:bg-emerald-600 text-white px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer\x22>⬅️ Back to Games</button>" +
+        "</div>" +
+        "<iframe src=\x22about:blank\x22 class=\x22flex-1 w-full border-0 bg-black\x22 allow=\x22autoplay; fullscreen\x22 allowfullscreen></iframe>";
+      document.body.appendChild(ov);
+    }
+    ov.querySelector("iframe").src = targetUrl;
+    ov.classList.remove("hidden");
+  };
+
+  function injectSecond3DCardBelowDeskRacer() {
+    var gamesSec = document.getElementById("gamesSection") || document.body;
+    if (!gamesSec || document.getElementById("qaafBikeRacing3DCardRow")) return;
+    var deskTextEl = null;
+    gamesSec.querySelectorAll("h3, h4, span, p, div, button").forEach(function(el) {
+      if (!deskTextEl && el.children.length === 0 && /Desk Racer Pro/i.test(el.textContent || "")) {
+        deskTextEl = el;
+      }
+    });
+    if (!deskTextEl) return;
+    var deskCard = deskTextEl.closest("button, a, div.rounded-2xl, div.rounded-xl");
+    if (!deskCard || !deskCard.parentNode) return;
+
+    var bikeCard = deskCard.cloneNode(true);
+    bikeCard.id = "qaafBikeRacing3DCardRow";
+    bikeCard.removeAttribute("onclick");
+    bikeCard.onclick = function(ev) { window.openQaafBikeRacing3DNow(ev); };
+    bikeCard.style.marginTop = "8px";
+    bikeCard.querySelectorAll("button").forEach(function(b) {
+      b.removeAttribute("onclick");
+      b.onclick = function(ev) { window.openQaafBikeRacing3DNow(ev); };
+    });
+    // Update text and icon inside cloned card cleanly
+    var walker = document.createTreeWalker(bikeCard, NodeFilter.SHOW_TEXT, null, false);
+    var n;
+    while ((n = walker.nextNode())) {
+      if (/Desk Racer Pro/i.test(n.nodeValue)) {
+        n.nodeValue = n.nodeValue.replace(/1\.\s*Desk Racer Pro/i, "2. Bike Racing 3D").replace(/Desk Racer Pro/i, "2. Bike Racing 3D");
+      } else if (/3\.8\s*MB/i.test(n.nodeValue)) {
+        n.nodeValue = n.nodeValue.replace(/3\.8\s*MB/i, "7.6 MB");
+      } else if (n.nodeValue.indexOf("🏎") !== -1) {
+        n.nodeValue = n.nodeValue.replace(/🏎️?/g, "🏍️");
+      }
+    }
+    deskCard.parentNode.insertBefore(bikeCard, deskCard.nextSibling);
+  }
+
+  // Run whenever Games section is clicked or updated
+  document.addEventListener("click", function() {
+    setTimeout(injectSecond3DCardBelowDeskRacer, 80);
+  }, true);
+  setTimeout(injectSecond3DCardBelowDeskRacer, 500);
+})();
