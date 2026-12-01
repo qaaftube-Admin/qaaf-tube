@@ -5670,3 +5670,140 @@
   }, true);
   setTimeout(injectSecond3DCardBelowDeskRacer, 500);
 })();
+
+
+// === QAAF V122 FULLSCREEN GAME HIDE NAV & DIRECT SHARE URL ===
+(function initQaafV122GameFullscreenHideFooterAndShareUrl() {
+  if (!document.getElementById("qaafV122GameOverlayCss")) {
+    var st = document.createElement("style");
+    st.id = "qaafV122GameOverlayCss";
+    st.textContent = [
+      "body.qaaf-game-open #qaafMobileBottomNav, body.qaaf-game-open #regionalPromoBar { display: none !important; opacity: 0 !important; pointer-events: none !important; }",
+      "body.qaaf-game-open { overflow: hidden !important; }",
+      "#qaafBike3dFallbackModal, #qaafStandaloneGamesModal, #qaafExternalGameModal, #gamePlayModal { z-index: 1400 !important; }"
+    ].join("\n");
+    document.head.appendChild(st);
+  }
+
+  var GAME_MODAL_IDS = ["qaafBike3dFallbackModal", "qaafStandaloneGamesModal", "qaafExternalGameModal", "gamePlayModal"];
+
+  window.syncQaafGameOpenBodyClass = function() {
+    var anyOpen = GAME_MODAL_IDS.some(function(id) {
+      var el = document.getElementById(id);
+      return el && !el.classList.contains("hidden") && el.style.display !== "none";
+    });
+    document.body.classList.toggle("qaaf-game-open", anyOpen);
+  };
+
+  function setGameBrowserUrl(slug) {
+    try {
+      var u = slug ? ("?game=" + encodeURIComponent(slug)) : "?tab=games";
+      window.history.pushState({ qaafGame: slug || "" }, "", u);
+    } catch (e) {}
+  }
+
+  window.shareCurrentQaafGameLink = function(slug, titleTxt) {
+    var url = window.location.origin + window.location.pathname + "?game=" + encodeURIComponent(slug);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).catch(function() {});
+    }
+    var m = document.getElementById("qaafFastInAppShareModal");
+    if (!m) {
+      m = document.createElement("div");
+      m.id = "qaafFastInAppShareModal";
+      document.body.appendChild(m);
+    }
+    var encUrl = encodeURIComponent(url);
+    var encText = encodeURIComponent((titleTxt || "QAAF Tube Game") + " — " + url);
+    m.className = "fixed inset-0 z-[1500] bg-black/70 flex items-center justify-center p-4";
+    m.onclick = function(ev) { if (ev.target === m) m.classList.add("hidden"); };
+    m.innerHTML =
+      "<div class=\x22bg-[#161920] border border-slate-700 rounded-2xl max-w-xs w-full p-4 shadow-xl space-y-3 text-white\x22>" +
+        "<div class=\x22flex items-center justify-between border-b border-slate-800 pb-2\x22><span class=\x22text-xs font-extrabold\x22>Share " + (titleTxt || "Game") + "</span><button type=\x22button\x22 onclick=\x22document.getElementById(\x27qaafFastInAppShareModal\x27).classList.add(\x27hidden\x27)\x22 class=\x22w-6 h-6 rounded-lg bg-slate-800 text-xs font-bold cursor-pointer\x22>✕</button></div>" +
+        "<div class=\x22flex items-center justify-around pt-1\x22>" +
+          "<a href=\x22https://api.whatsapp.com/send?text=" + encText + "\x22 target=\x22_blank\x22 rel=\x22noopener\x22 class=\x22px-3 py-2 rounded-xl bg-[#25D366] text-white text-xs font-bold no-underline\x22>WhatsApp</a>" +
+          "<a href=\x22https://t.me/share/url?url=" + encUrl + "&text=" + encodeURIComponent(titleTxt || "QAAF Game") + "\x22 target=\x22_blank\x22 rel=\x22noopener\x22 class=\x22px-3 py-2 rounded-xl bg-[#229ED9] text-white text-xs font-bold no-underline\x22>Telegram</a>" +
+          "<a href=\x22https://www.facebook.com/sharer/sharer.php?u=" + encUrl + "\x22 target=\x22_blank\x22 rel=\x22noopener\x22 class=\x22px-3 py-2 rounded-xl bg-[#1877F2] text-white text-xs font-bold no-underline\x22>Facebook</a>" +
+        "</div>" +
+        "<div class=\x22flex items-center gap-1.5 bg-[#0d1015] border border-slate-700 rounded-xl p-1.5\x22>" +
+          "<input id=\x22qaafShareGameUrlInp\x22 type=\x22text\x22 readonly value=\x22" + url + "\x22 class=\x22w-full bg-transparent text-[11px] text-slate-300 px-2 focus:outline-none\x22 />" +
+          "<button type=\x22button\x22 onclick=\x22navigator.clipboard.writeText(document.getElementById(\x27qaafShareGameUrlInp\x27).value);this.innerText=\x27Copied!\x27;\x22 class=\x22bg-[#164e3a] text-white px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 cursor-pointer\x22>Copy</button>" +
+        "</div>" +
+      "</div>";
+    m.classList.remove("hidden");
+  };
+
+  window.closeQaafBikeRacing3DNow = function() {
+    var m = document.getElementById("qaafBike3dFallbackModal");
+    if (m) {
+      var ifr = m.querySelector("iframe");
+      if (ifr) ifr.src = "about:blank";
+      m.classList.add("hidden");
+    }
+    setGameBrowserUrl("");
+    window.syncQaafGameOpenBodyClass();
+  };
+
+  window.openQaafBikeRacing3DNow = function(ev) {
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+    var lang = (typeof preferredContentLang !== "undefined" && preferredContentLang) ? preferredContentLang : "en";
+    var targetUrl = "./games-3d/bike-racing/index.html?lang=" + encodeURIComponent(lang) + "&v=122.0";
+    var ov = document.getElementById("qaafBike3dFallbackModal");
+    if (!ov) {
+      ov = document.createElement("div");
+      ov.id = "qaafBike3dFallbackModal";
+      ov.className = "fixed inset-0 z-[1400] bg-black flex flex-col";
+      ov.innerHTML =
+        "<div class=\x22flex items-center justify-between px-3 py-2 bg-[#0d1118] border-b border-slate-800 shrink-0\x22>" +
+          "<span class=\x22text-sm font-extrabold text-white flex items-center gap-2\x22><span>🏍️</span><span>Bike Racing 3D</span></span>" +
+          "<div class=\x22flex items-center gap-2\x22>" +
+            "<button type=\x22button\x22 onclick=\x22window.shareCurrentQaafGameLink(\x27bike-racing-3d\x27, \x27Bike Racing 3D\x27)\x22 class=\x22bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer\x22>↗️ Share</button>" +
+            "<button type=\x22button\x22 onclick=\x22window.closeQaafBikeRacing3DNow()\x22 class=\x22bg-[#164e3a] hover:bg-emerald-700 text-white px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer\x22>⬅️ Back to Games</button>" +
+          "</div>" +
+        "</div>" +
+        "<iframe src=\x22about:blank\x22 class=\x22flex-1 w-full border-0 bg-black\x22 allow=\x22autoplay; fullscreen\x22 allowfullscreen></iframe>";
+      document.body.appendChild(ov);
+    }
+    ov.querySelector("iframe").src = targetUrl;
+    ov.classList.remove("hidden");
+    setGameBrowserUrl("bike-racing-3d");
+    window.syncQaafGameOpenBodyClass();
+  };
+
+  // Also watch standalone/external game modals so bottom nav hides during EVERY game & Desk Racer gets fresh cache version
+  var prevCloseStd = window.closeStandaloneGameModal;
+  window.closeStandaloneGameModal = function() {
+    if (prevCloseStd) prevCloseStd.apply(this, arguments);
+    setGameBrowserUrl("");
+    setTimeout(window.syncQaafGameOpenBodyClass, 30);
+  };
+  var prevCloseMiniG = window.closeMiniGame;
+  window.closeMiniGame = function() {
+    if (prevCloseMiniG) prevCloseMiniG.apply(this, arguments);
+    setGameBrowserUrl("");
+    setTimeout(window.syncQaafGameOpenBodyClass, 30);
+  };
+
+  // Observe class changes on any game modal to hide/show bottom nav automatically with zero flicker
+  function watchGameModals() {
+    GAME_MODAL_IDS.forEach(function(id) {
+      var el = document.getElementById(id);
+      if (!el || el.getAttribute("data-v122-obs") === "1") return;
+      el.setAttribute("data-v122-obs", "1");
+      new MutationObserver(function() { window.syncQaafGameOpenBodyClass(); }).observe(el, { attributes: true, attributeFilter: ["class", "style"] });
+    });
+  }
+  watchGameModals();
+  document.addEventListener("click", function() { setTimeout(function() { watchGameModals(); window.syncQaafGameOpenBodyClass(); }, 120); }, true);
+
+  // Auto-open Bike Racing 3D when someone visits https://qaaftube.com/?game=bike-racing-3d directly!
+  try {
+    var qp = new URLSearchParams(window.location.search);
+    var gParam = (qp.get("game") || "").toLowerCase();
+    if (gParam === "bike-racing-3d" || gParam === "3dg_bike_racing") {
+      var sp = document.getElementById("startupSplashModal");
+      if (sp) sp.classList.add("hidden");
+      setTimeout(function() { window.openQaafBikeRacing3DNow(); }, 180);
+    }
+  } catch (e) {}
+})();
