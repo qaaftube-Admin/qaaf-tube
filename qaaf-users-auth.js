@@ -5807,3 +5807,93 @@
     }
   } catch (e) {}
 })();
+
+
+// === QAAF V123 UNIVERSAL LOGO HOME BUTTON ===
+(function initQaafV123UniversalLogoHomeButton() {
+  window.qaafGoHome = function(ev) {
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+    if (window.isKidsTimeExpiredLock) return;
+
+    // 1. Close any open video player, game modal, drawer, or personal tab
+    if (typeof window.closeVideoPlayer === "function") window.closeVideoPlayer();
+    if (typeof window.closeQaafBikeRacing3DNow === "function") window.closeQaafBikeRacing3DNow();
+    if (typeof window.closeStandaloneGameModal === "function") window.closeStandaloneGameModal();
+    if (typeof window.closeMiniGame === "function") window.closeMiniGame();
+    if (typeof window.closeQaafProfileDrawer === "function") window.closeQaafProfileDrawer();
+    ["qaafBike3dFallbackModal", "qaafStandaloneGamesModal", "qaafExternalGameModal", "gamePlayModal", "qaafPersonalTabSection"].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) {
+        var ifr = el.querySelector("iframe");
+        if (ifr) ifr.src = "about:blank";
+        el.classList.add("hidden");
+      }
+    });
+    document.body.classList.remove("qaaf-game-open", "qaaf-player-open");
+
+    // 2. Switch back from Games Zone to Main Videos Feed
+    var gamesSec = document.getElementById("gamesSection");
+    var vidsSec = document.getElementById("videosSection");
+    var catBar = document.getElementById("categoryBar");
+    if (gamesSec) gamesSec.classList.add("hidden");
+    if (vidsSec) vidsSec.classList.remove("hidden");
+    if (catBar) catBar.classList.remove("hidden");
+    if (typeof window.switchKidsTab === "function") {
+      try { window.switchKidsTab("videos"); } catch (e) {}
+    }
+
+    // 3. Reset channel, search & category filters to Home Feed
+    window.qaafSelectedChannel = "ALL";
+    window.qaafActiveSearchQuery = "";
+    if (typeof currentCategory !== "undefined") currentCategory = "all";
+    if (typeof currentSortFilter !== "undefined") currentSortFilter = "default";
+    window.qaafGridPageLimit = 24;
+    ["qaafSearchInput", "qaafHeaderSearchInput"].forEach(function(id) {
+      var inp = document.getElementById(id);
+      if (inp) inp.value = "";
+    });
+    var pop = document.getElementById("allChannelsDropdownPopup");
+    if (pop) pop.classList.add("hidden");
+    try { window.history.pushState({}, "", window.location.pathname); } catch (e) {}
+
+    // 4. Highlight Home button in bottom mobile nav
+    var nav = document.getElementById("qaafMobileBottomNav");
+    if (nav) {
+      nav.classList.remove("qaaf-nav-hidden");
+      nav.querySelectorAll("button").forEach(function(b, idx) {
+        var isHome = (idx === 0 || /home/i.test(b.textContent || ""));
+        b.classList.toggle("text-emerald-400", isHome);
+        b.classList.toggle("text-white", isHome);
+        b.setAttribute("data-active", isHome ? "1" : "0");
+      });
+    }
+
+    if (typeof window.renderVideosNow === "function") window.renderVideosNow();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // Re-bind QAAF | Tube logo & brand text directly so it ALWAYS calls qaafGoHome()
+  function bindLogoAlwaysHome() {
+    var headerLeft = document.querySelector("#mainHeader > div:first-child");
+    if (!headerLeft) return;
+    headerLeft.removeAttribute("onclick");
+    headerLeft.onclick = function(e) {
+      if (e.target && e.target.closest("#headerDrawerMenuBtn")) return;
+      if (isKidsLocked && e.target && e.target.closest("#brandSuffix")) {
+        openParentalGate("unlock");
+        return;
+      }
+      window.qaafGoHome(e);
+    };
+    headerLeft.querySelectorAll("svg, div.font-extrabold, #brandMainPrefix, #brandSuffix").forEach(function(el) {
+      el.style.cursor = "pointer";
+      el.removeAttribute("onclick");
+      el.onclick = function(e) {
+        if (isKidsLocked && el.id === "brandSuffix") { openParentalGate("unlock"); return; }
+        window.qaafGoHome(e);
+      };
+    });
+  }
+  bindLogoAlwaysHome();
+  setTimeout(bindLogoAlwaysHome, 600);
+})();
