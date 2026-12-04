@@ -44,6 +44,54 @@
     const status = document.getElementById("status");
     const build = "Build/";
 
+    // Open on a trusted gesture so the engine can play in a mobile browser or WebView.
+    const engineAudio = (() => {
+      let context, loop, gain;
+      let rate = 1, volume = 0;
+      function update() {
+        if (!context) return;
+        const now = context.currentTime;
+        loop.playbackRate.setTargetAtTime(rate, now, 0.045);
+        gain.gain.setTargetAtTime(document.hidden ? 0 : volume, now, 0.03);
+      }
+      document.addEventListener("visibilitychange", update);
+      return {
+        unlock() {
+          const Audio = window.AudioContext || window.webkitAudioContext;
+          if (!Audio) return;
+          if (!context) {
+            context = new Audio();
+            const sampleRate = 24000;
+            const buffer = context.createBuffer(1, sampleRate, sampleRate);
+            const samples = buffer.getChannelData(0);
+            for (let i = 0; i < samples.length; i++) {
+              const phase = 2 * Math.PI * 80 * i / sampleRate;
+              samples[i] = 0.35 * Math.sin(phase) + 0.16 * Math.sin(2 * phase) + 0.08 * Math.sin(3 * phase);
+            }
+            gain = context.createGain();
+            gain.gain.value = 0;
+            gain.connect(context.destination);
+            loop = context.createBufferSource();
+            loop.buffer = buffer;
+            loop.loop = true;
+            loop.connect(gain);
+            loop.start();
+            update();
+          }
+          if (context.state !== "running") context.resume().catch(() => {});
+        },
+        apply(nextRate, nextVolume) {
+          if (Math.abs(nextRate - rate) < 0.002 && nextVolume === volume) return;
+          rate = nextRate;
+          volume = nextVolume;
+          update();
+        }
+      };
+    })();
+    window.qaafEngineAudio = engineAudio;
+    canvas.addEventListener("pointerup", () => engineAudio.unlock());
+    canvas.addEventListener("keydown", () => engineAudio.unlock());
+
     function linkTouchInput(game) {
       const active = new Map();
       function send(event, phase) {
@@ -55,11 +103,15 @@
           [event.pointerId, phase, x.toFixed(5), y.toFixed(5)].join(","));
       }
       canvas.addEventListener("pointerdown", event => {
-        if (event.pointerType === "mouse") return;
+        if (event.button !== 0) return;
         event.preventDefault();
         active.set(event.pointerId, event);
-        canvas.setPointerCapture(event.pointerId);
         send(event, "b");
+        if (!canvas.hasPointerCapture(event.pointerId)) {
+          try { canvas.setPointerCapture(event.pointerId); } catch (error) {
+            if (error.name !== "NotFoundError") throw error;
+          }
+        }
       });
       canvas.addEventListener("pointermove", event => {
         if (!active.has(event.pointerId)) return;
@@ -69,8 +121,8 @@
       function end(event, phase) {
         if (active.delete(event.pointerId)) send(event, phase);
       }
-      canvas.addEventListener("pointerup", event => end(event, "e"));
-      canvas.addEventListener("pointercancel", event => end(event, "c"));
+      window.addEventListener("pointerup", event => end(event, "e"), true);
+      window.addEventListener("pointercancel", event => end(event, "c"), true);
       canvas.addEventListener("lostpointercapture", event => {
         const previous = active.get(event.pointerId);
         if (previous) end(previous, "c");
@@ -89,6 +141,7 @@
     }
 
     start.addEventListener("click", () => {
+      engineAudio.unlock();
       start.hidden = true;
       progress.hidden = false;
       status.textContent = "گیم لوڈ ہو رہی ہے…";
