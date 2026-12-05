@@ -15,30 +15,28 @@
       directUrl: "https://qaaftube.com/games-3d/bike-racing/index.html",
       launcher: function () {
         if (typeof window.openQaafBikeRacing3DNow === "function") return window.openQaafBikeRacing3DNow();
-        if (typeof window.launchQaaf3DGame === "function") return window.launchQaaf3DGame("3dg_bike_racing");
-        if (typeof window.openGameModal === "function") return window.openGameModal("3dg_bike_racing");
         return false;
       }
     },
     {
       slug: "desk-racer-pro",
-      aliases: ["3dg_desk_racer", "desk-racer", "deskracer"],
+      aliases: ["3dg_desk_racer", "desk-racer", "deskracer", "game_3d_01_desk_racer"],
       title: "Desk Racer Pro",
       directUrl: "https://pub-5241f011e0704a3799e1dda07aca985d.r2.dev/desk-racer-pro/desk_racer_pro.html",
       launcher: function () {
-        if (typeof window.launchQaaf3DGame === "function") return window.launchQaaf3DGame("3dg_desk_racer");
-        if (typeof window.openGameModal === "function") return window.openGameModal("3dg_desk_racer");
+        if (typeof window.openInstalledGameModal === "function") return window.openInstalledGameModal("game_3d_01_desk_racer");
+        if (typeof window.openAndPlayGame === "function") return window.openAndPlayGame("3dg_desk_racer");
         return false;
       }
     },
     {
       slug: "asma-ul-husna-coloring",
-      aliases: ["asma_coloring", "coloring", "asma-ul-husna", "qaaf_coloring"],
+      aliases: ["asma_coloring", "coloring", "asma-ul-husna", "qaaf_coloring", "g_coloring"],
       title: "Asma-ul-Husna Coloring",
       directUrl: "https://qaaftube.com/?game=asma-ul-husna-coloring",
       launcher: function () {
-        if (typeof window.openQaafColoringGame === "function") return window.openQaafColoringGame();
-        if (typeof window.launchRealGame === "function") return window.launchRealGame("asma-ul-husna-coloring");
+        if (typeof window.openAndPlayGame === "function") return window.openAndPlayGame("g_coloring");
+        if (typeof window.switchKidsTab === "function") return window.switchKidsTab("games");
         return false;
       }
     }
@@ -80,9 +78,12 @@
           title: item.title || item.name || norm,
           directUrl: CANONICAL_BASE + "?game=" + encodeURIComponent(itemSlug || itemId),
           launcher: function () {
-            if (typeof window.launchRealGame === "function") return window.launchRealGame(item.id || itemSlug);
-            if (typeof window.openGameModal === "function") return window.openGameModal(item.id || itemSlug);
-            if (typeof window.openGamesHubModal === "function") return window.openGamesHubModal();
+            if (typeof window.openInstalledGameModal === "function" && Array.isArray(window.REAL_GAMES_CATALOG) && window.REAL_GAMES_CATALOG.some(function (x) { return x && x.id === item.id; })) {
+              return window.openInstalledGameModal(item.id);
+            }
+            if (typeof window.openAndPlayGame === "function") return window.openAndPlayGame(item.id || itemSlug);
+            if (typeof window.launchMiniGame === "function") return window.launchMiniGame(item.id || itemSlug);
+            if (typeof window.switchKidsTab === "function") return window.switchKidsTab("games");
             return false;
           }
         };
@@ -99,6 +100,10 @@
       url.searchParams.set("game", matched ? matched.slug : slugify(value));
     } else if (type === "watch" && value) {
       url.searchParams.set("watch", String(value).trim());
+    } else if (type === "shorts" && value) {
+      url.searchParams.set("shorts", String(value).trim());
+    } else if (type === "blog" && value) {
+      url.searchParams.set("blog", slugify(value));
     } else if (type === "channel" && value) {
       url.searchParams.set("channel", String(value).trim());
     } else if (type === "section" && value) {
@@ -113,10 +118,12 @@
       var target = new URL(window.location.href);
       target.searchParams.delete("game");
       target.searchParams.delete("watch");
+      target.searchParams.delete("shorts");
+      target.searchParams.delete("blog");
       target.searchParams.delete("channel");
       target.searchParams.delete("section");
       if (type && value) {
-        target.searchParams.set(type, type === "game" || type === "section" ? slugify(value) : String(value).trim());
+        target.searchParams.set(type, (type === "game" || type === "section" || type === "blog") ? slugify(value) : String(value).trim());
       }
       var fn = replace ? "replaceState" : "pushState";
       if (window.history && typeof window.history[fn] === "function") {
@@ -174,32 +181,70 @@
   }
 
   // Handle incoming canonical URL on initial page load or browser back/forward
-  function applyCurrentUrlRoute() {
+  var lastAppliedRouteKey = "";
+  function applyCurrentUrlRoute(isPopstate) {
     try {
-      var params = new URLSearchParams(window.location.search || "");
+      var searchStr = window.location.search || "";
+      if (!isPopstate && searchStr && lastAppliedRouteKey === searchStr) return;
+      lastAppliedRouteKey = searchStr;
+
+      var params = new URLSearchParams(searchStr);
       var gameSlug = params.get("game");
       var watchId = params.get("watch");
+      var shortsId = params.get("shorts");
+      var blogSlug = params.get("blog");
+      var channelName = params.get("channel");
       var section = params.get("section");
 
       if (gameSlug) {
+        var sp = document.getElementById("startupSplashModal");
+        if (sp) sp.classList.add("hidden");
         var game = findCanonicalGame(gameSlug);
         if (game && typeof game.launcher === "function") {
-          setTimeout(function () { game.launcher(); }, 350);
+          setTimeout(function () { game.launcher(); }, 250);
         }
         return;
       }
 
+      if (shortsId && typeof window.openVideoPlayer === "function") {
+        var spShort = document.getElementById("startupSplashModal");
+        if (spShort) spShort.classList.add("hidden");
+        setTimeout(function () { window.openVideoPlayer(shortsId); }, 300);
+        return;
+      }
+
       if (watchId && typeof window.openVideoPlayer === "function") {
-        setTimeout(function () { window.openVideoPlayer(watchId); }, 350);
+        // qaaf-player-ui.js checkAndPlayUrlWatchParam already handles initial ?watch=; only handle on popstate
+        if (isPopstate) {
+          setTimeout(function () { window.openVideoPlayer(watchId); }, 150);
+        }
+        return;
+      }
+
+      if (blogSlug) {
+        if (typeof window.openQaafBlog === "function") {
+          setTimeout(function () { window.openQaafBlog(blogSlug); }, 250);
+        } else if (typeof window.openBlogPost === "function") {
+          setTimeout(function () { window.openBlogPost(blogSlug); }, 250);
+        }
+        return;
+      }
+
+      if (channelName) {
+        if (typeof window.openChannelFromPlayer === "function") {
+          setTimeout(function () { window.openChannelFromPlayer(channelName); }, 250);
+        } else if (typeof window.pickChannelFromTopBar === "function") {
+          setTimeout(function () { window.pickChannelFromTopBar(channelName); }, 250);
+        }
         return;
       }
 
       if (section) {
         var normSec = slugify(section);
-        if (normSec === "games" && typeof window.openGamesHubModal === "function") {
-          setTimeout(function () { window.openGamesHubModal(); }, 300);
-        } else if (normSec === "duas" && typeof window.openDuasModal === "function") {
-          setTimeout(function () { window.openDuasModal(); }, 300);
+        if (normSec === "games" && typeof window.switchKidsTab === "function") {
+          setTimeout(function () { window.switchKidsTab("games"); }, 300);
+        } else if (normSec === "duas" && typeof window.showRandomHisnDua === "function") {
+          setTimeout(function () { window.showRandomHisnDua(); }, 300);
         }
       }
     } catch (e) {}
@@ -213,7 +258,9 @@
     if (typeof window.openQaafBikeRacing3DNow === "function") {
       var origBike = window.openQaafBikeRacing3DNow;
       window.openQaafBikeRacing3DNow = function () {
-        window.qaafSetRoute("game", "bike-racing-3d", false);
+        var curParams = new URLSearchParams(window.location.search || "");
+        var alreadyBike = slugify(curParams.get("game") || "") === "bike-racing-3d";
+        if (!alreadyBike) window.qaafSetRoute("game", "bike-racing-3d", false);
         return origBike.apply(this, arguments);
       };
     }
@@ -229,18 +276,22 @@
     if (typeof window.openVideoPlayer === "function") {
       var origWatch = window.openVideoPlayer;
       window.openVideoPlayer = function (videoId) {
-        if (videoId) window.qaafSetRoute("watch", videoId, false);
+        if (videoId) {
+          var v = Array.isArray(window.videosData) ? window.videosData.find(function (x) { return x && x.id === videoId; }) : null;
+          var routeType = (v && typeof window.isVideoShort === "function" && window.isVideoShort(v)) ? "shorts" : "watch";
+          window.qaafSetRoute(routeType, videoId, false);
+        }
         return origWatch.apply(this, arguments);
       };
     }
   }
 
-  window.addEventListener("popstate", applyCurrentUrlRoute);
+  window.addEventListener("popstate", function () { applyCurrentUrlRoute(true); });
 
   function boot() {
     attachRouteHooks();
     syncGamesCountBadge();
-    applyCurrentUrlRoute();
+    applyCurrentUrlRoute(false);
   }
 
   if (document.readyState === "loading") {

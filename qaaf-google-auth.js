@@ -57,7 +57,7 @@
       authProvider: "GoogleFirebase",
       pass: prev.pass || ("GoogleOAuth_" + fbUser.uid.slice(0, 8)),
       recWord: prev.recWord || "makkah",
-      pin: prev.pin || localStorage.getItem("qaaf_parent_pin") || "123456",
+      pin: prev.pin || localStorage.getItem("qaaf_parent_pin_6") || "123456",
       isPro: Boolean(prev.isPro),
       createdAt: prev.createdAt || new Date().toLocaleDateString(),
       lastLoginAt: new Date().toISOString()
@@ -71,8 +71,12 @@
       localStorage.setItem("qaaf_user_email", email);
       localStorage.setItem("qaaf_last_gmail_email", email);
       localStorage.setItem("qaaf_auth_provider", "GoogleFirebase");
+      localStorage.setItem("qaaf_parent_pin_6", mergedUser.pin);
     } catch (e) {}
 
+    if (typeof window.setQaafCurrentUser === "function") {
+      try { window.setQaafCurrentUser(email); } catch (e) {}
+    }
     if (typeof window.restoreUserPersonalDataFromCloud === "function") {
       try { window.restoreUserPersonalDataFromCloud(email); } catch (e) {}
     }
@@ -82,8 +86,14 @@
     if (typeof window.saveUserPersonalDataToCloud === "function") {
       try { window.saveUserPersonalDataToCloud(); } catch (e) {}
     }
-    if (typeof window.updateUserAuthUI === "function") {
-      try { window.updateUserAuthUI(); } catch (e) {}
+    if (typeof window.syncCurrentUserProStatus === "function") {
+      try { window.syncCurrentUserProStatus(); } catch (e) {}
+    }
+    if (typeof window.syncAccountUI === "function") {
+      try { window.syncAccountUI(); } catch (e) {}
+    }
+    if (typeof window.closeAccountModal === "function") {
+      try { window.closeAccountModal(); } catch (e) {}
     }
     if (typeof window.showSyncToast === "function") {
       window.showSyncToast("Signed in with Google: " + email);

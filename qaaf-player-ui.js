@@ -980,7 +980,11 @@
     if (document.documentElement.requestFullscreen) {
       document.documentElement.requestFullscreen().catch(function() {});
     }
-    document.getElementById("appBody").className = "bg-islamic-kids min-h-screen flex flex-col justify-between pb-12 transition-colors duration-500";
+    var appBodyEl = document.getElementById("appBody");
+    if (appBodyEl) {
+      var isLightMode = appBodyEl.classList.contains("qaaf-light-mode");
+      appBodyEl.className = "bg-islamic-kids min-h-screen flex flex-col justify-between pb-12 transition-colors duration-500" + (isLightMode ? " qaaf-light-mode" : "");
+    }
     var bP = document.getElementById("brandMainPrefix"); if(bP) bP.classList.add("hidden"); var bD = document.getElementById("brandDivider"); if(bD) bD.classList.add("hidden"); document.getElementById("brandSuffix").innerHTML = '<span class="kids-letters font-extrabold text-sm sm:text-base"><span>K</span><span>i</span><span>d</span><span>s</span> <span class="text-xs">🔒</span></span>';
     document.getElementById("lockIcon").innerText = "🔐";
     document.getElementById("parentPanelBtn").classList.add("hidden");
@@ -1407,7 +1411,11 @@
   function applyVisualKidsModeLockUI() {
     isKidsLocked = true;
     localStorage.setItem("qaaf_kids_locked_state", "true");
-    document.getElementById("appBody").className = "bg-islamic-kids min-h-screen flex flex-col justify-between pb-12 transition-colors duration-500";
+    var appBodyEl = document.getElementById("appBody");
+    if (appBodyEl) {
+      var isLightMode = appBodyEl.classList.contains("qaaf-light-mode");
+      appBodyEl.className = "bg-islamic-kids min-h-screen flex flex-col justify-between pb-12 transition-colors duration-500" + (isLightMode ? " qaaf-light-mode" : "");
+    }
     var bP = document.getElementById("brandMainPrefix"); if(bP) bP.classList.add("hidden"); var bD = document.getElementById("brandDivider"); if(bD) bD.classList.add("hidden"); document.getElementById("brandSuffix").innerHTML = '<span class="kids-letters font-extrabold text-sm sm:text-base"><span>K</span><span>i</span><span>d</span><span>s</span> <span class="text-xs">🔒</span></span>';
     document.getElementById("lockIcon").innerText = "🔐";
     document.getElementById("parentPanelBtn").classList.add("hidden");
@@ -2133,7 +2141,11 @@
   function applySilentKidsModeUI() {
     isKidsLocked = true;
     localStorage.setItem("qaaf_kids_locked_state", "true");
-    document.getElementById("appBody").className = "bg-islamic-kids min-h-screen flex flex-col justify-between pb-12 transition-colors duration-500";
+    var appBodyEl = document.getElementById("appBody");
+    if (appBodyEl) {
+      var isLightMode = appBodyEl.classList.contains("qaaf-light-mode");
+      appBodyEl.className = "bg-islamic-kids min-h-screen flex flex-col justify-between pb-12 transition-colors duration-500" + (isLightMode ? " qaaf-light-mode" : "");
+    }
     var bP = document.getElementById("brandMainPrefix"); if(bP) bP.classList.add("hidden"); var bD = document.getElementById("brandDivider"); if(bD) bD.classList.add("hidden"); document.getElementById("brandSuffix").innerHTML = '<span class="kids-letters font-extrabold text-sm sm:text-base"><span>K</span><span>i</span><span>d</span><span>s</span> <span class="text-xs">🔒</span></span>';
     document.getElementById("lockIcon").innerText = "🔐";
     document.getElementById("parentPanelBtn").classList.add("hidden");
@@ -4685,6 +4697,8 @@
 
   window.openVideoPlayer = function(videoId) {
     if (window.isKidsTimeExpiredLock) return;
+    var miniExpandOv = document.getElementById("miniCenterExpandOverlay");
+    if (miniExpandOv) miniExpandOv.classList.add("hidden");
     activePlayerEngine = "youtube";
     currentPlayingVideoId = videoId;
     var video = (videosData || []).find(function(v) { return v.id === videoId; }) || (videosData && videosData[0]);
@@ -4707,7 +4721,9 @@
     }
 
     var shortsNav = document.getElementById("shortsSideNav");
-    if (shortsNav) { shortsNav.classList.add("hidden"); shortsNav.classList.remove("flex"); } else {
+    if (typeof isVideoShort === "function" && isVideoShort(video)) {
+      if (shortsNav) { shortsNav.classList.remove("hidden"); shortsNav.classList.add("flex"); }
+    } else {
       if (shortsNav) { shortsNav.classList.add("hidden"); shortsNav.classList.remove("flex"); }
     }
 

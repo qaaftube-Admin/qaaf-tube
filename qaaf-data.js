@@ -58,6 +58,10 @@ const globalLanguagesList = [
 
     let parentPin = localStorage.getItem('qaaf_parent_pin_6') || '123456';
     let currentUserEmail = localStorage.getItem('qaaf_user_email') || '';
+    window.setQaafCurrentUser = function (email) {
+      currentUserEmail = email ? String(email).trim().toLowerCase() : "";
+      return currentUserEmail;
+    };
     let favoriteVideoIds = JSON.parse(localStorage.getItem('qaaf_favorites') || '["v1"]');
     let parentWatchedIds = JSON.parse(localStorage.getItem('qaaf_parent_watched') || '["v10", "v8"]');
     let kidsWatchedIds = JSON.parse(localStorage.getItem('qaaf_kids_watched') || '["v1", "v3"]');
@@ -851,18 +855,18 @@ const globalLanguagesList = [
       let secs = 5;
       skipBtn.disabled = true;
       skipBtn.className = "bg-slate-700 text-slate-300 px-4 py-1.5 sm:py-2 rounded-xl font-bold text-xs sm:text-sm";
-      skipBtn.innerText = `⏳ Skip in ${secs}s...`;
+      skipBtn.innerText = `🤲 Daily Dua (${secs}s)...`;
 
       if (adCountdownTimer) clearInterval(adCountdownTimer);
       adCountdownTimer = setInterval(() => {
         secs--;
         if (secs > 0) {
-          skipBtn.innerText = `⏳ Skip in ${secs}s...`;
+          skipBtn.innerText = `🤲 Daily Dua (${secs}s)...`;
         } else {
           clearInterval(adCountdownTimer);
           skipBtn.disabled = false;
           skipBtn.className = "bg-emerald-500 hover:bg-emerald-400 text-black px-5 py-1.5 sm:py-2 rounded-xl font-extrabold text-xs sm:text-sm shadow-lg";
-          skipBtn.innerText = "⏭️ Skip Ad & Resume";
+          skipBtn.innerText = "🤲 Continue Video";
         }
       }, 1000);
     }
@@ -1368,6 +1372,22 @@ const globalLanguagesList = [
       var l2 = document.getElementById("ui_langLabel2"); if (l2) l2.innerText = t.langLbl2;
       var sl = document.getElementById("ui_strictLangLabel"); if (sl) sl.innerText = t.strictLbl;
       var ss = document.getElementById("ui_strictLangSub"); if (ss) ss.innerText = t.strictSub;
+
+      // 7. Kids Time-Up Lock Overlay Subtitle
+      var kidsSub = document.getElementById("kidsTimeUpSubtitle");
+      if (kidsSub) {
+        var normCode = String(code || "en").toLowerCase().slice(0, 2);
+        if (normCode === "ur") {
+          kidsSub.innerText = "بچے کا مقررہ وقت مکمل ہو چکا ہے!";
+          kidsSub.dir = "rtl";
+        } else if (normCode === "ar") {
+          kidsSub.innerText = "انتهى وقت الشاشة المحدد للطفل!";
+          kidsSub.dir = "rtl";
+        } else {
+          kidsSub.innerText = "Child's scheduled screen time has finished!";
+          kidsSub.dir = "ltr";
+        }
+      }
     };
 
     function handleUILangSelectChange(val) {
@@ -1431,7 +1451,11 @@ const globalLanguagesList = [
         if (document.documentElement.requestFullscreen) {
           document.documentElement.requestFullscreen().catch(() => {});
         }
-        document.getElementById('appBody').className = "bg-islamic-kids min-h-screen flex flex-col justify-between pb-28 transition-colors duration-500";
+        var appBodyEl = document.getElementById('appBody');
+        if (appBodyEl) {
+          var isLightMode = appBodyEl.classList.contains('qaaf-light-mode');
+          appBodyEl.className = "bg-islamic-kids min-h-screen flex flex-col justify-between pb-28 transition-colors duration-500" + (isLightMode ? " qaaf-light-mode" : "");
+        }
         var bPref = document.getElementById('brandMainPrefix'); if(bPref) bPref.classList.add('hidden');
         var bDiv = document.getElementById('brandDivider'); if(bDiv) bDiv.classList.add('hidden');
         document.getElementById('brandSuffix').innerHTML = `<span class="kids-letters font-extrabold text-sm sm:text-base"><span>K</span><span>i</span><span>d</span><span>s</span> <span class="text-xs">🔒</span></span>`;
@@ -2349,7 +2373,11 @@ const globalLanguagesList = [
         if (document.fullscreenElement && document.exitFullscreen) {
           document.exitFullscreen().catch(() => {});
         }
-        document.getElementById('appBody').className = "bg-islamic-family min-h-screen flex flex-col justify-between pb-28 transition-colors duration-500";
+        var appBodyEl = document.getElementById('appBody');
+        if (appBodyEl) {
+          var isLightMode = appBodyEl.classList.contains('qaaf-light-mode');
+          appBodyEl.className = "bg-islamic-family min-h-screen flex flex-col justify-between pb-28 transition-colors duration-500" + (isLightMode ? " qaaf-light-mode" : "");
+        }
         var bPref = document.getElementById('brandMainPrefix'); if(bPref) bPref.classList.remove('hidden');
         var bDiv = document.getElementById('brandDivider'); if(bDiv) bDiv.classList.remove('hidden');
         document.getElementById('brandSuffix').innerText = 'Tube';

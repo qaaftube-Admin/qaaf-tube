@@ -1,34 +1,30 @@
 ﻿/* QAAF Tube Modular Stylesheet (qaaf-styles.css) */
 
 body {
-      font-family: 'Plus Jakarta Sans', 'Noto Nastaliq Urdu', sans-serif;
+      font-family: 'Inter', 'Plus Jakarta Sans', 'Noto Nastaliq Urdu', sans-serif;
       background-color: #080a0e;
       color: #f1f1f1;
       user-select: none;
       overflow-x: hidden;
     }
     html[dir="rtl"] body { line-height: 1.85; }
-
-    /* 1. FAMILY MODE BACKGROUND: DIAGONAL / STAGGERED 12-POINTED ISLAMIC STAR ROSETTE */
-    .bg-islamic-family {
-      background-color: #080a0f;
-      background-image: 
-        url("data:image/svg+xml,%3Csvg width='260' height='260' viewBox='0 0 260 260' xmlns='http://www.w3.org/2000/svg'%3E%3Cg transform='translate(130,130)' fill='none' stroke='%23d4af37' stroke-width='1.35' stroke-opacity='0.14' stroke-linejoin='miter'%3E%3Crect x='-56' y='-56' width='112' height='112'/%3E%3Crect x='-56' y='-56' width='112' height='112' transform='rotate(30)'/%3E%3Crect x='-56' y='-56' width='112' height='112' transform='rotate(60)'/%3E%3Crect x='-40' y='-40' width='80' height='80' stroke='%2310b981' stroke-opacity='0.14' transform='rotate(15)'/%3E%3Crect x='-40' y='-40' width='80' height='80' stroke='%2310b981' stroke-opacity='0.14' transform='rotate(45)'/%3E%3Crect x='-40' y='-40' width='80' height='80' stroke='%2310b981' stroke-opacity='0.14' transform='rotate(75)'/%3E%3Cpath d='M0 -68 L0 -40 M0 40 L0 68 M-68 0 L-40 0 M40 0 L68 0'/%3E%3Cpath d='M0 -68 L0 -40 M0 40 L0 68 M-68 0 L-40 0 M40 0 L68 0' transform='rotate(30)'/%3E%3Cpath d='M0 -68 L0 -40 M0 40 L0 68 M-68 0 L-40 0 M40 0 L68 0' transform='rotate(60)'/%3E%3Cpolygon points='0,-24 5,-9 20,-12 10,0 20,12 5,9 0,24 -5,9 -20,12 -10,0 -20,-12 -5,-9' stroke='%23d4af37' stroke-opacity='0.16'/%3E%3C/g%3E%3C/svg%3E"),
-        url("data:image/svg+xml,%3Csvg width='260' height='260' viewBox='0 0 260 260' xmlns='http://www.w3.org/2000/svg'%3E%3Cg transform='translate(130,130)' fill='none' stroke='%23d4af37' stroke-width='1.35' stroke-opacity='0.14' stroke-linejoin='miter'%3E%3Crect x='-56' y='-56' width='112' height='112'/%3E%3Crect x='-56' y='-56' width='112' height='112' transform='rotate(30)'/%3E%3Crect x='-56' y='-56' width='112' height='112' transform='rotate(60)'/%3E%3Crect x='-40' y='-40' width='80' height='80' stroke='%2310b981' stroke-opacity='0.14' transform='rotate(15)'/%3E%3Crect x='-40' y='-40' width='80' height='80' stroke='%2310b981' stroke-opacity='0.14' transform='rotate(45)'/%3E%3Crect x='-40' y='-40' width='80' height='80' stroke='%2310b981' stroke-opacity='0.14' transform='rotate(75)'/%3E%3Cpath d='M0 -68 L0 -40 M0 40 L0 68 M-68 0 L-40 0 M40 0 L68 0'/%3E%3Cpath d='M0 -68 L0 -40 M0 40 L0 68 M-68 0 L-40 0 M40 0 L68 0' transform='rotate(30)'/%3E%3Cpath d='M0 -68 L0 -40 M0 40 L0 68 M-68 0 L-40 0 M40 0 L68 0' transform='rotate(60)'/%3E%3Cpolygon points='0,-24 5,-9 20,-12 10,0 20,12 5,9 0,24 -5,9 -20,12 -10,0 -20,-12 -5,-9' stroke='%23d4af37' stroke-opacity='0.16'/%3E%3C/g%3E%3C/svg%3E");
-      background-position: 0 0, 130px 130px;
-      background-size: 260px 260px;
-      background-repeat: repeat;
+    [lang="ur"], .font-urdu {
+      font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', serif;
+    }
+    [lang="ar"], .font-arabic {
+      font-family: 'Noto Naskh Arabic', 'Amiri', serif;
+    }
+    .font-quran, .quran-text {
+      font-family: 'KFGQPC Uthman Taha Naskh', 'Uthman Taha', 'Noto Naskh Arabic', serif;
     }
 
-    /* 2. KIDS MODE BACKGROUND: DIAGONAL / STAGGERED CRESCENT MOONS & STARS ONLY */
+    /* 1. FAMILY MODE & KIDS MODE BASE BACKGROUNDS */
+    .bg-islamic-family {
+      background-color: #080a0f;
+    }
+
     .bg-islamic-kids {
       background-color: #070d17;
-      background-image: 
-        url("data:image/svg+xml,%3Csvg width='220' height='220' viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M55 45A22 22 0 1 0 80 72A16 16 0 1 1 55 45Z' stroke='%23d4af37' stroke-opacity='0.17'/%3E%3Cpolygon points='155,65 160,78 174,78 163,86 167,99 155,91 143,99 147,86 136,78 150,78' stroke='%2310b981' stroke-opacity='0.17'/%3E%3Cpolygon points='95,155 98,163 107,163 100,168 103,177 95,171 87,177 90,168 83,163 92,163' stroke='%23d4af37' stroke-opacity='0.15'/%3E%3C/g%3E%3C/svg%3E"),
-        url("data:image/svg+xml,%3Csvg width='220' height='220' viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 50A18 18 0 1 0 82 72A13 13 0 1 1 60 50Z' stroke='%2310b981' stroke-opacity='0.16'/%3E%3Cpolygon points='150,70 154,80 165,80 156,87 159,97 150,91 141,97 144,87 135,80 146,80' stroke='%23d4af37' stroke-opacity='0.17'/%3E%3C/g%3E%3C/svg%3E");
-      background-position: 0 0, 110px 110px;
-      background-size: 220px 220px;
-      background-repeat: repeat;
     }
 
     .kids-letters span:nth-child(1) { color: #FF4757; }
@@ -167,71 +163,6 @@ body {
     content-visibility: visible;
     contain-intrinsic-size: 250px;
     will-change: auto;
-  }
-
-@keyframes gpuRedBoxIn {
-    0% { transform: scale3d(0.65, 0.65, 1); opacity: 0; }
-    100% { transform: scale3d(1, 1, 1); opacity: 1; }
-  }
-  @keyframes gpuBorderFadeIn {
-    0%, 20% { opacity: 0; }
-    100% { opacity: 1; }
-  }
-  @keyframes gpuQaafSlideIn {
-    0%, 22% { transform: translate3d(-480px, 0, 0); opacity: 0; }
-    35% { opacity: 1; }
-    62% { transform: translate3d(-90px, 0, 0); opacity: 1; }
-    100% { transform: translate3d(0, 0, 0); opacity: 1; }
-  }
-  @keyframes gpuTriSlideIn {
-    0%, 55% { transform: translate3d(-150px, 0, 0); }
-    100% { transform: translate3d(0, 0, 0); }
-  }
-  @keyframes gpuFlashPop {
-    0%, 56% { opacity: 0; transform: scale3d(0.4, 0.4, 1); }
-    63% { opacity: 0.85; transform: scale3d(1.2, 1.2, 1); }
-    78%, 100% { opacity: 0; transform: scale3d(1.8, 1.8, 1); }
-  }
-  @keyframes gpuBarRise {
-    0%, 62% { opacity: 0; transform: translate3d(0, 20px, 0); }
-    74%, 100% { opacity: 1; transform: translate3d(0, 0, 0); }
-  }
-  @keyframes gpuBarHalfFill {
-    0%, 68% { transform: scaleX(0); }
-    84% { transform: scaleX(0.85); }
-    100% { transform: scaleX(0.535); }
-  }
-
-  .gpu-anim-redbox {
-    transform-origin: 512px 358px;
-    will-change: transform, opacity;
-    animation: gpuRedBoxIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-  .gpu-anim-border {
-    will-change: opacity;
-    animation: gpuBorderFadeIn 0.65s ease-out forwards;
-  }
-  .gpu-anim-qaaf {
-    will-change: transform, opacity;
-    animation: gpuQaafSlideIn 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-  .gpu-anim-tri {
-    will-change: transform;
-    animation: gpuTriSlideIn 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-  .gpu-anim-flash {
-    transform-origin: 400px 356px;
-    will-change: transform, opacity;
-    animation: gpuFlashPop 1.6s ease-out forwards;
-  }
-  .gpu-anim-bargroup {
-    will-change: transform, opacity;
-    animation: gpuBarRise 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-  .gpu-anim-barfill {
-    transform-origin: 223px 554px;
-    will-change: transform;
-    animation: gpuBarHalfFill 2.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
 @media (max-width: 640px) {
