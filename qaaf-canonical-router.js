@@ -12,7 +12,7 @@
       slug: "bike-racing-3d",
       aliases: ["3dg_bike_racing", "bike-racing", "bikeracing"],
       title: "Bike Racing 3D",
-      directUrl: "https://qaaftube.com/games-3d/bike-racing/index.html",
+      directUrl: "https://pub-5241f011e0704a3799e1dda07aca985d.r2.dev/bike-racing/index.html",
       launcher: function () {
         if (typeof window.openQaafBikeRacing3DNow === "function") return window.openQaafBikeRacing3DNow();
         return false;

@@ -5537,7 +5537,7 @@
 
 // === QAAF V117 LIGHT NAV/CONTACT FIX & 3D BIKE RACING ===
 (function initQaafV117LightFooterAnd3DBikeRacing() {
-  var BIKE_3D_ENTRY = "./games-3d/bike-racing/index.html";
+  var BIKE_3D_ENTRY = "https://pub-5241f011e0704a3799e1dda07aca985d.r2.dev/bike-racing/index.html";
   var BIKE_3D_SIZE = "7.6 MB";
 
   // A. Fix Light Mode Bottom Nav (Pure White + Crisp Dark Icons) & Contact Button (Deep Green + White Text)
@@ -5738,7 +5738,7 @@
   window.openQaafBikeRacing3DNow = function(ev) {
     if (ev) { ev.preventDefault(); ev.stopPropagation(); }
     var lang = (typeof preferredContentLang !== "undefined" && preferredContentLang) ? preferredContentLang : "en";
-    var targetUrl = "./games-3d/bike-racing/index.html?lang=" + encodeURIComponent(lang) + "&v=122.0";
+    var targetUrl = "https://pub-5241f011e0704a3799e1dda07aca985d.r2.dev/bike-racing/index.html?lang=" + encodeURIComponent(lang) + "&v=122.0";
     var ov = document.getElementById("qaafBike3dFallbackModal");
     if (!ov) {
       ov = document.createElement("div");
