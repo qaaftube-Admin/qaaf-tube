@@ -4697,13 +4697,36 @@
 
   window.openVideoPlayer = function(videoId) {
     if (window.isKidsTimeExpiredLock) return;
+    var nowTs = Date.now();
+    if (videoId && window.__qaafOpeningVidId === videoId && (nowTs - (window.__qaafOpeningVidTs || 0)) < 600) {
+      return;
+    }
+    window.__qaafOpeningVidId = videoId;
+    window.__qaafOpeningVidTs = nowTs;
+
     var miniExpandOv = document.getElementById("miniCenterExpandOverlay");
     if (miniExpandOv) miniExpandOv.classList.add("hidden");
     activePlayerEngine = "youtube";
     currentPlayingVideoId = videoId;
     var video = (videosData || []).find(function(v) { return v.id === videoId; }) || (videosData && videosData[0]);
     if (!video) return;
-    if (typeof window.incrementQaafRealView === 'function') { window.incrementQaafRealView(video); }
+
+    var modal = document.getElementById("playerModal");
+    var wasHidden = modal && modal.classList.contains("hidden");
+    var existingIframe = document.getElementById("ytIframe");
+    var isSameIframeAlreadyLoaded = !!(
+      !wasHidden &&
+      existingIframe &&
+      existingIframe.src &&
+      existingIframe.src !== "about:blank" &&
+      video.ytId &&
+      existingIframe.src.indexOf("/embed/" + video.ytId) !== -1 &&
+      window.__qaafLastLoadedYtId === video.ytId
+    );
+
+    if (!isSameIframeAlreadyLoaded && typeof window.incrementQaafRealView === 'function') {
+      window.incrementQaafRealView(video);
+    }
 
     if (typeof recordVideoInHistory === "function") recordVideoInHistory(videoId);
 
@@ -4722,13 +4745,11 @@
 
     var shortsNav = document.getElementById("shortsSideNav");
     if (typeof isVideoShort === "function" && isVideoShort(video)) {
-      if (shortsNav) { shortsNav.classList.remove("hidden"); shortsNav.classList.add("flex"); }
+      if (shortsNav) { shortsNav.classList.remove("hidden"); shortsNav.classList.add('flex'); }
     } else {
-      if (shortsNav) { shortsNav.classList.add("hidden"); shortsNav.classList.remove("flex"); }
+      if (shortsNav) { shortsNav.classList.add("hidden"); shortsNav.classList.remove('flex'); }
     }
 
-    var modal = document.getElementById("playerModal");
-    var wasHidden = modal && modal.classList.contains("hidden");
     if (modal) modal.classList.remove("hidden");
 
     window.expandFromMiniPlayer();
@@ -4738,13 +4759,47 @@
     var safeCont = document.getElementById("safeCanvasPlayerContainer");
     if (ytCont) {
       ytCont.classList.remove("hidden");
-      var originParam = window.location.protocol.startsWith("http") ? ("&origin=" + encodeURIComponent(window.location.origin)) : "";
-      var embedUrl = "https://www.youtube-nocookie.com/embed/" + video.ytId + "?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&vq=hd1080" + originParam;
-      ytCont.innerHTML = '<iframe id="ytIframe" style="width:100%;height:100%;border:0;display:block;" src="' + embedUrl + '" title="QAAF YouTube Player" frameborder="0" sandbox="allow-scripts allow-same-origin allow-presentation" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
+      if (!isSameIframeAlreadyLoaded) {
+        var posterUrl = video.customThumb || ("https://i.ytimg.com/vi/" + video.ytId + "/hqdefault.jpg");
+        var aspectBox = document.getElementById("playerAspectBox") || ytCont.parentNode;
+        var posterEl = document.getElementById("qaafPlayerPosterOverlay");
+        if (!posterEl && aspectBox) {
+          posterEl = document.createElement("div");
+          posterEl.id = "qaafPlayerPosterOverlay";
+          posterEl.style.cssText = "position:absolute;inset:0;z-index:15;background-size:cover;background-position:center;background-color:#05070b;pointer-events:none;transition:opacity 280ms ease;opacity:1;";
+          aspectBox.appendChild(posterEl);
+        }
+        if (posterEl) {
+          if (window.__qaafPosterHideTimer) clearTimeout(window.__qaafPosterHideTimer);
+          posterEl.style.backgroundImage = 'url("' + posterUrl.replace(/"/g, '%22') + '")';
+          posterEl.style.display = "block";
+          posterEl.style.opacity = "1";
+        }
+
+        var originParam = window.location.protocol.startsWith("http") ? ("&origin=" + encodeURIComponent(window.location.origin)) : "";
+        var embedUrl = "https://www.youtube-nocookie.com/embed/" + video.ytId + "?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&vq=hd1080" + originParam;
+        window.__qaafLastLoadedYtId = video.ytId;
+        window.__qaafLastLoadedTs = nowTs;
+        ytCont.innerHTML = '<iframe id="ytIframe" style="width:100%;height:100%;border:0;display:block;" src="' + embedUrl + '" title="QAAF YouTube Player" frameborder="0" sandbox="allow-scripts allow-same-origin allow-presentation" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
+
+        var newIframe = document.getElementById("ytIframe");
+        var hidePosterSmoothly = function() {
+          var pEl = document.getElementById("qaafPlayerPosterOverlay");
+          if (!pEl) return;
+          pEl.style.opacity = "0";
+          setTimeout(function() {
+            if (pEl.style.opacity === "0") pEl.style.display = "none";
+          }, 300);
+        };
+        if (newIframe) {
+          newIframe.addEventListener("load", hidePosterSmoothly, { once: true });
+        }
+        window.__qaafPosterHideTimer = setTimeout(hidePosterSmoothly, 1500);
+      }
     }
     if (safeCont) safeCont.classList.add("hidden");
 
-    if (wasHidden) {
+    if (wasHidden && !window.__qaafRouterHooked) {
       try { history.pushState({ qaafVideoOpen: true }, ""); } catch (e) {}
     }
 
@@ -4754,6 +4809,12 @@
   };
 
   window.closeVideoPlayer = function() {
+    window.__qaafLastLoadedYtId = "";
+    window.__qaafLastLoadedTs = 0;
+    window.__qaafOpeningVidId = "";
+    if (window.__qaafPosterHideTimer) clearTimeout(window.__qaafPosterHideTimer);
+    var posterEl = document.getElementById("qaafPlayerPosterOverlay");
+    if (posterEl) { posterEl.style.opacity = "0"; posterEl.style.display = "none"; }
     var ytCont = document.getElementById("ytPlayerContainer");
     if (ytCont) ytCont.innerHTML = '<iframe id="ytIframe" class="w-full h-full" src="about:blank" frameborder="0"></iframe>';
     stopSafeCanvasPlayer();
@@ -5005,11 +5066,12 @@
     window.qaafActiveRegularVideos = regularVideos;
     var limit = window.qaafGridPageLimit || 24;
     var displayed = regularVideos.slice(0, limit);
-    grid.innerHTML = "";
+    var renderKey = displayed.map(function(v) { return v.id; }).join(",") + "|" + favSet.size + "|" + plVidSet.size + "|" + (window.qaafSelectedChannel || "ALL") + "|" + (isKidsLocked ? 1 : 0);
 
     if (regularVideos.length === 0 && shortVideos.length === 0) {
+      grid.dataset.qaafRenderKey = "";
       grid.innerHTML = '<div class="col-span-full bg-[#121620] border border-slate-800 rounded-2xl p-8 text-center my-4"><div class="text-3xl mb-2">🕌</div><h4 class="text-sm sm:text-base font-extrabold text-white mb-1">No Videos Found</h4><p class="text-xs text-slate-400">Try selecting All Channels or another category above.</p></div>';
-    } else {
+    } else if (grid.dataset.qaafRenderKey !== renderKey || grid.children.length === 0) {
       var frag = document.createDocumentFragment();
       var isAdminMode = isSuperAdmin() && !isKidsLocked;
       for (var d = 0; d < displayed.length; d++) {
@@ -5017,7 +5079,9 @@
         var cardEl = buildFastVideoCard(vid, favSet.has(vid.id), plVidSet.has(vid.id), verChSet.has(vid.channel) || vid.channelVerified, isAdminMode);
         frag.appendChild(cardEl);
       }
+      grid.innerHTML = "";
       grid.appendChild(frag);
+      grid.dataset.qaafRenderKey = renderKey;
     }
 
     renderQaafLoadMoreControls(regularVideos.length, displayed.length);

@@ -209,13 +209,17 @@
       if (shortsId && typeof window.openVideoPlayer === "function") {
         var spShort = document.getElementById("startupSplashModal");
         if (spShort) spShort.classList.add("hidden");
-        setTimeout(function () { window.openVideoPlayer(shortsId); }, 300);
+        var pmShort = document.getElementById("playerModal");
+        if (!(isPopstate && pmShort && !pmShort.classList.contains("hidden") && window.currentPlayingVideoId === shortsId)) {
+          setTimeout(function () { window.openVideoPlayer(shortsId); }, 300);
+        }
         return;
       }
 
       if (watchId && typeof window.openVideoPlayer === "function") {
         // qaaf-player-ui.js checkAndPlayUrlWatchParam already handles initial ?watch=; only handle on popstate
-        if (isPopstate) {
+        var pmWatch = document.getElementById("playerModal");
+        if (isPopstate && !(pmWatch && !pmWatch.classList.contains("hidden") && window.currentPlayingVideoId === watchId)) {
           setTimeout(function () { window.openVideoPlayer(watchId); }, 150);
         }
         return;
@@ -279,7 +283,10 @@
         if (videoId) {
           var v = Array.isArray(window.videosData) ? window.videosData.find(function (x) { return x && x.id === videoId; }) : null;
           var routeType = (v && typeof window.isVideoShort === "function" && window.isVideoShort(v)) ? "shorts" : "watch";
-          window.qaafSetRoute(routeType, videoId, false);
+          var curParams = new URLSearchParams(window.location.search || "");
+          if (curParams.get(routeType) !== String(videoId)) {
+            window.qaafSetRoute(routeType, videoId, false);
+          }
         }
         return origWatch.apply(this, arguments);
       };

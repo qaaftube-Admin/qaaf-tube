@@ -1742,13 +1742,18 @@
     const ytIframe = document.getElementById('ytIframe');
     if (activePlayerEngine === 'youtube') {
       stopSafeCanvasPlayer();
-      if (ytIframe) {
+      if (ytIframe && video) {
+        if (ytIframe.src && ytIframe.src !== 'about:blank' && ytIframe.src.indexOf(`/embed/${video.ytId}`) !== -1 && window.__qaafLastLoadedYtId === video.ytId) {
+          return;
+        }
         const originParam = window.location.protocol.startsWith('http') ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
         const embedUrl = `https://www.youtube-nocookie.com/embed/${video.ytId}?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&vq=hd1080${originParam}`;
         // Use location.replace so iframe NEVER adds a blank history state that turns black on Back!
         // Recreate iframe cleanly so browser Back button NEVER navigates iframe back to about:blank!
         const parentCont = document.getElementById('ytPlayerContainer');
         if (parentCont) {
+          window.__qaafLastLoadedYtId = video.ytId;
+          window.__qaafLastLoadedTs = Date.now();
           parentCont.innerHTML = `<iframe id="ytIframe" class="w-full h-full" src="${embedUrl}" title="QAAF YouTube Player" frameborder="0" sandbox="allow-scripts allow-same-origin allow-presentation" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
         }
       }
@@ -1883,7 +1888,6 @@
         localStorage.setItem('qaaf_cloud_updated_at', cloudUpdatedAt.toString());
         cleanVideosList();
         syncRegionalPromoBar();
-        renderVideos();
       }
     } catch (e) {}
   }

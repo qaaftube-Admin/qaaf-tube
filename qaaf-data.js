@@ -615,6 +615,23 @@ const globalLanguagesList = [
 
       applyIncomingState(payload, source = 'local') {
         if (!payload) return;
+        const incomingUpdatedAt = payload.updatedAt ? String(payload.updatedAt) : '';
+        const localUpdatedAt = localStorage.getItem('qaaf_cloud_updated_at') || '';
+        const isIdenticalCloudPayload = !!(
+          incomingUpdatedAt &&
+          (incomingUpdatedAt === String(window.__qaafLastAppliedCloudUpdatedAt || '') || incomingUpdatedAt === localUpdatedAt) &&
+          Array.isArray(payload.videosData) &&
+          Array.isArray(videosData) &&
+          videosData.length > 0 &&
+          payload.videosData.length === videosData.length &&
+          payload.videosData[0]?.id === videosData[0]?.id
+        );
+        if (isIdenticalCloudPayload && source !== 'tab') {
+          return;
+        }
+        if (incomingUpdatedAt) {
+          window.__qaafLastAppliedCloudUpdatedAt = incomingUpdatedAt;
+        }
         if (Array.isArray(payload.parentRequestsQueue)) {
           parentRequestsQueue = payload.parentRequestsQueue;
           localStorage.setItem('qaaf_parent_requests', JSON.stringify(parentRequestsQueue));
