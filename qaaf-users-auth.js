@@ -2760,24 +2760,26 @@
     var nav = document.createElement("nav");
     nav.id = "qaafMobileBottomNav";
     nav.dir = "ltr";
-    nav.className = "fixed bottom-0 left-0 right-0 z-[130] h-14 bg-[#090d14] border-t border-slate-800 px-2 flex items-center justify-around shadow-2xl";
+    nav.className = "fixed bottom-0 left-0 right-0 z-[130] h-14 bg-[#090d14] border-t border-slate-800 px-2 sm:px-4 flex items-center justify-center shadow-2xl";
     nav.innerHTML =
-      '<button type="button" onclick="window.qaafBottomNavAction(\'home\')" id="bnavHomeBtn" class="flex flex-col items-center justify-center gap-1 text-white transition cursor-pointer py-1 px-3">' +
+      '<div class="w-full max-w-2xl mx-auto flex items-center justify-around h-full">' +
+      '<button type="button" onclick="window.qaafBottomNavAction(\'home\')" id="bnavHomeBtn" data-active="1" class="flex flex-col items-center justify-center gap-0.5 text-emerald-400 transition cursor-pointer py-1 px-4 rounded-xl">' +
         '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6H11v6H6v-9H3l9-8z"/></svg>' +
-        '<span class="text-[10px] font-bold">Home</span>' +
+        '<span class="text-[10px] sm:text-[11px] font-bold">Home</span>' +
       '</button>' +
-      '<button type="button" onclick="window.qaafBottomNavAction(\'shorts\')" id="bnavShortsBtn" class="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-white transition cursor-pointer py-1 px-3">' +
+      '<button type="button" onclick="window.qaafBottomNavAction(\'shorts\')" id="bnavShortsBtn" data-active="0" class="flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-white transition cursor-pointer py-1 px-4 rounded-xl">' +
         '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M14.2 8.6C14.2 7 9.8 7 9.8 9.2C9.8 11.3 14.2 11.7 14.2 14.2C14.2 16.5 9.8 16.5 9.8 14.8"/></svg>' +
-        '<span class="text-[10px] font-bold">Shorts</span>' +
+        '<span class="text-[10px] sm:text-[11px] font-bold">Shorts</span>' +
       '</button>' +
-      '<button type="button" onclick="window.qaafBottomNavAction(\'games\')" id="bnavGamesBtn" class="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-white transition cursor-pointer py-1 px-3">' +
+      '<button type="button" onclick="window.qaafBottomNavAction(\'games\')" id="bnavGamesBtn" data-active="0" class="flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-white transition cursor-pointer py-1 px-4 rounded-xl">' +
         '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor"><path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>' +
-        '<span class="text-[10px] font-bold">Games</span>' +
+        '<span class="text-[10px] sm:text-[11px] font-bold">Games</span>' +
       '</button>' +
-      '<button type="button" onclick="window.qaafBottomNavAction(\'profile\')" id="bnavProfileBtn" class="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-white transition cursor-pointer py-1 px-3">' +
+      '<button type="button" onclick="window.qaafBottomNavAction(\'profile\')" id="bnavProfileBtn" data-active="0" class="flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-white transition cursor-pointer py-1 px-4 rounded-xl">' +
         '<div id="bnavProfileCircle" class="w-6 h-6 rounded-full bg-[#164e3a] border border-emerald-400/60 flex items-center justify-center text-white text-[11px] font-extrabold shadow">&#1602;</div>' +
-        '<span class="text-[10px] font-bold">You</span>' +
-      '</button>';
+        '<span class="text-[10px] sm:text-[11px] font-bold">You</span>' +
+      '</button>' +
+      '</div>';
     document.body.appendChild(nav);
   }
 
@@ -2787,12 +2789,18 @@
     var bGames = document.getElementById("bnavGamesBtn");
     var bProf = document.getElementById("bnavProfileBtn");
     [bHome, bShorts, bGames, bProf].forEach(function(b) {
-      if (b) b.className = "flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-white transition cursor-pointer py-1 px-3";
+      if (b) {
+        b.className = "flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-white transition cursor-pointer py-1 px-4 rounded-xl";
+        b.setAttribute("data-active", "0");
+      }
     });
 
     if (tab === "home") {
       document.body.classList.remove("qaaf-shorts-only-view");
-      if (bHome) bHome.className = "flex flex-col items-center justify-center gap-1 text-white transition cursor-pointer py-1 px-3";
+      if (bHome) {
+        bHome.className = "flex flex-col items-center justify-center gap-0.5 text-emerald-400 transition cursor-pointer py-1 px-4 rounded-xl";
+        bHome.setAttribute("data-active", "1");
+      }
       if (typeof window.closeInstalledGameModal === "function") window.closeInstalledGameModal();
       if (typeof window.switchKidsTab === "function") window.switchKidsTab("videos");
       if (typeof window.exitQaafChannelView === "function") window.exitQaafChannelView();
@@ -2804,7 +2812,10 @@
       if (typeof window.renderVideosNow === "function") window.renderVideosNow();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (tab === "shorts") {
-      if (bShorts) bShorts.className = "flex flex-col items-center justify-center gap-1 text-white transition cursor-pointer py-1 px-3";
+      if (bShorts) {
+        bShorts.className = "flex flex-col items-center justify-center gap-0.5 text-emerald-400 transition cursor-pointer py-1 px-4 rounded-xl";
+        bShorts.setAttribute("data-active", "1");
+      }
       if (typeof window.closeInstalledGameModal === "function") window.closeInstalledGameModal();
       if (typeof window.switchKidsTab === "function") window.switchKidsTab("videos");
       document.body.classList.add("qaaf-shorts-only-view");
@@ -2813,12 +2824,18 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (tab === "games") {
       document.body.classList.remove("qaaf-shorts-only-view");
-      if (bGames) bGames.className = "flex flex-col items-center justify-center gap-1 text-white transition cursor-pointer py-1 px-3";
+      if (bGames) {
+        bGames.className = "flex flex-col items-center justify-center gap-0.5 text-emerald-400 transition cursor-pointer py-1 px-4 rounded-xl";
+        bGames.setAttribute("data-active", "1");
+      }
       if (typeof window.switchKidsTab === "function") window.switchKidsTab("games");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (tab === "profile") {
       if (typeof isKidsLocked !== "undefined" && isKidsLocked) return;
-      if (bProf) bProf.className = "flex flex-col items-center justify-center gap-1 text-white transition cursor-pointer py-1 px-3";
+      if (bProf) {
+        bProf.className = "flex flex-col items-center justify-center gap-0.5 text-emerald-400 transition cursor-pointer py-1 px-4 rounded-xl";
+        bProf.setAttribute("data-active", "1");
+      }
       if (typeof window.openQaafProfileDrawer === "function") {
         window.openQaafProfileDrawer();
       }
@@ -3137,10 +3154,13 @@
     var promoBar = document.getElementById("regionalPromoBar");
     var catBar = document.getElementById("categoryBar");
     var pModal = document.getElementById("playerModal");
-    var scrollWrap = document.getElementById("ytWatchScrollContainer");
-    var isWatchingFull = pModal && !pModal.classList.contains("hidden") && scrollWrap && !scrollWrap.classList.contains("hidden");
+    var isWatchingFull = (pModal && !pModal.classList.contains("hidden")) || document.body.classList.contains("qaaf-player-open");
+    var isGameOpen = document.body.classList.contains("qaaf-game-open") || ["qaafBike3dFallbackModal", "qaafStandaloneGamesModal", "qaafExternalGameModal", "gamePlayModal"].some(function(id) {
+      var el = document.getElementById(id);
+      return el && !el.classList.contains("hidden") && el.style.display !== "none";
+    });
 
-    if (isWatchingFull) {
+    if (isWatchingFull || isGameOpen) {
       document.body.classList.add("qaaf-show-promo-only");
       if (botNav) botNav.style.setProperty("display", "none", "important");
       if (promoBar) promoBar.style.setProperty("display", "none", "important");
@@ -3170,7 +3190,11 @@
       if (botNav) {
         botNav.classList.remove("qaaf-nav-autohidden");
         botNav.style.setProperty("display", "flex", "important");
-        botNav.style.setProperty("background-color", "#090d14", "important");
+        if (document.body.classList.contains("qaaf-light-mode")) {
+          botNav.style.removeProperty("background-color");
+        } else {
+          botNav.style.setProperty("background-color", "#090d14", "important");
+        }
       }
     }
   }
@@ -5083,7 +5107,8 @@
       "body.qaaf-light-mode #categoryBar .cat-chip:not(.bg-emerald-500), body.qaaf-light-mode #categoryBar .sort-chip:not(.bg-emerald-600) { background: #f1f5f9 !important; color: #0f172a !important; border: 1px solid #e2e8f0 !important; }",
 
       "/* Bottom Mobile Nav Bar -> Pure White in Light Mode */",
-      "body.qaaf-light-mode #qaafMobileBottomNav, body.qaaf-light-mode #qaafMobileBottomNav > div { background: #ffffff !important; background-color: #ffffff !important; border-top: 1px solid #cbd5e1 !important; }",
+      "body.qaaf-light-mode #qaafMobileBottomNav { background: #ffffff !important; background-color: #ffffff !important; border-top: 1px solid #cbd5e1 !important; }",
+      "body.qaaf-light-mode #qaafMobileBottomNav > div { background: transparent !important; border-top: none !important; }",
       "body.qaaf-light-mode #qaafMobileBottomNav button { color: #475569 !important; }",
       "body.qaaf-light-mode #qaafMobileBottomNav button.text-white, body.qaaf-light-mode #qaafMobileBottomNav button.text-emerald-400 { color: #164e3a !important; font-weight: 800 !important; }",
 
@@ -5319,28 +5344,22 @@
   function syncBottomNavAndSponsorSwap(forceState) {
     var nav = document.getElementById("qaafMobileBottomNav");
     var promo = document.getElementById("regionalPromoBar");
-    var isMobile = window.innerWidth < 768;
     var modal = document.getElementById("playerModal");
-    var isPlayerOpen = modal && !modal.classList.contains("hidden");
+    var isPlayerOpen = (modal && !modal.classList.contains("hidden")) || document.body.classList.contains("qaaf-player-open");
+    var isGameOpen = document.body.classList.contains("qaaf-game-open") || ["qaafBike3dFallbackModal", "qaafStandaloneGamesModal", "qaafExternalGameModal", "gamePlayModal"].some(function(id) {
+      var el = document.getElementById(id);
+      return el && !el.classList.contains("hidden") && el.style.display !== "none";
+    });
     if (promo) promo.classList.remove("hidden");
     window.applySponsorFixedBoxesUI();
 
-    if (isPlayerOpen) {
+    if (isPlayerOpen || isGameOpen) {
       if (nav) nav.classList.add("qaaf-nav-hidden");
       if (promo) promo.classList.add("qaaf-promo-hidden");
       return;
     }
 
-    if (!isMobile) {
-      if (nav) nav.classList.add("qaaf-nav-hidden");
-      if (promo) {
-        if (!isKidsLocked && isPromoBarEnabled) promo.classList.remove("qaaf-promo-hidden");
-        else promo.classList.add("qaaf-promo-hidden");
-      }
-      return;
-    }
-
-    // Mobile: Stage 1 (Top / Scroll Up) = Bottom Nav visible, Sponsor hidden. Scroll Down = Bottom Nav hides, Sponsor shows!
+    // All screens (Mobile, Tablet & Desktop >= 768px): Stage 1 (Top / Scroll Up) = Bottom Nav visible, Sponsor hidden. Scroll Down = Bottom Nav hides, Sponsor shows!
     var showSponsorNow = (forceState === "sponsor");
     if (forceState === "auto") {
       var curY = window.scrollY || document.documentElement.scrollTop || 0;
@@ -5564,6 +5583,24 @@
       "body.qaaf-light-mode #qaafMobileBottomNav button[data-active=\x271\x27] {",
       "  color: #164e3a !important;",
       "  font-weight: 800 !important;",
+      "}",
+      "#qaafMobileBottomNav button[data-active=\x271\x27] {",
+      "  color: #10b981 !important;",
+      "  position: relative;",
+      "}",
+      "#qaafMobileBottomNav button[data-active=\x271\x27]::after {",
+      "  content: \x27\x27;",
+      "  position: absolute;",
+      "  top: 0;",
+      "  left: 50%;",
+      "  transform: translateX(-50%);",
+      "  width: 24px;",
+      "  height: 2.5px;",
+      "  border-radius: 9999px;",
+      "  background-color: #10b981;",
+      "}",
+      "body.qaaf-light-mode #qaafMobileBottomNav button[data-active=\x271\x27]::after {",
+      "  background-color: #164e3a;",
       "}",
       "body.qaaf-light-mode #regionalPromoBar {",
       "  background: #ffffff !important;",
