@@ -1,4 +1,4 @@
-﻿// QAAF Tube Admin Console, Auth, Channel Importer & Request Scanner (qaaf-admin.js)
+// QAAF Tube Admin Console, Auth, Channel Importer & Request Scanner (qaaf-admin.js)
 
 (function initQaafUltimateYouTubeExperience() {
       window.parentRequestsQueue = window.parentRequestsQueue || JSON.parse(localStorage.getItem('qaaf_parent_requests') || '[]');
@@ -2869,8 +2869,11 @@
 
     document.addEventListener('click', function(e) {
       const wrap = document.getElementById('qaafSearchBarWrapper');
+      const headerWrap = document.getElementById('qaafHeaderCenterSearch');
       const drop = document.getElementById('qaafLiveSearchDropdown');
-      if (wrap && drop && !wrap.contains(e.target)) {
+      const insideLegacy = wrap && wrap.contains(e.target);
+      const insideHeader = headerWrap && headerWrap.contains(e.target);
+      if (drop && !insideLegacy && !insideHeader) {
         drop.classList.add('hidden');
       }
     });

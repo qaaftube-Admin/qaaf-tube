@@ -4905,7 +4905,7 @@
     var sourceList = videosData || [];
     var allFiltered = [];
 
-    if (allowedOrderIds !== null) {
+    if (!rawSearch && allowedOrderIds !== null) {
       var byIdMap = new Map();
       for (var i = 0; i < sourceList.length; i++) {
         var v0 = sourceList[i];
@@ -5944,6 +5944,25 @@
       if (val.trim() && typeof window.closeVideoPlayer === "function") {
         window.closeVideoPlayer();
       }
+      window.renderVideosNow();
+    };
+  }
+
+  if (sClear) {
+    var cleanClr = sClear.cloneNode(true);
+    sClear.parentNode.replaceChild(cleanClr, sClear);
+    cleanClr.onclick = function(e) {
+      e.preventDefault();
+      if (typeof window.clearQaafHeaderSearchNow === "function") {
+        window.clearQaafHeaderSearchNow();
+        return;
+      }
+      var inp = document.getElementById("qaafSearchInput");
+      if (inp) inp.value = "";
+      cleanClr.classList.add("hidden");
+      window.qaafActiveSearchQuery = "";
+      window.qaafSelectedChannel = "ALL";
+      window.qaafGridPageLimit = 24;
       window.renderVideosNow();
     };
   }

@@ -2804,6 +2804,7 @@
     if (typeof window.switchKidsTab === "function") {
       try { window.switchKidsTab("videos"); } catch (e) {}
     }
+    window.qaafSelectedChannel = "ALL";
     window.qaafActiveSearchQuery = "";
     window.qaafGridPageLimit = 24;
     if (typeof window.renderVideosNow === "function") {
@@ -3281,6 +3282,7 @@
   }
 
   pullPromoCodesFromCloud();
+  setupCleanHeaderSearchAndMobileLens();
   setTimeout(runAllV55Enhancements, 60);
   setTimeout(runAllV55Enhancements, 400);
 })();
