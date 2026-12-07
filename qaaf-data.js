@@ -1,4 +1,4 @@
-﻿// QAAF Tube Core Data, Duas & Firebase Sync Engine (qaaf-data.js)
+// QAAF Tube Core Data, Duas & Firebase Sync Engine (qaaf-data.js)
 
 // HARDWARE FAILSAFE: Guaranteed splash dismiss in 650ms max!
     (function() {
@@ -233,6 +233,10 @@ const globalLanguagesList = [
       window.qaafGridPageLimit = 24;
       var sInp = document.getElementById('qaafSearchInput');
       if (sInp) sInp.value = '';
+      var hInp = document.getElementById('qaafHeaderSearchInput');
+      if (hInp) hInp.value = '';
+      var hClr = document.getElementById('qaafHeaderSearchClearBtn');
+      if (hClr) { hClr.classList.add('hidden'); hClr.style.display = 'none'; }
       if (typeof closeVideoPlayer === 'function') closeVideoPlayer();
       if (typeof window.renderVideosNow === 'function') window.renderVideosNow();
     };
@@ -1369,6 +1373,8 @@ const globalLanguagesList = [
       // 4. Search Bar & Video Request Button
       var sInp = document.getElementById("qaafSearchInput");
       if (sInp) sInp.placeholder = t.searchPh;
+      var hInp = document.getElementById("qaafHeaderSearchInput");
+      if (hInp) hInp.placeholder = t.searchPh;
       var sBtn = document.getElementById("qaafSearchSubmitBtn");
       if (sBtn) setBtnLabelKeepIcon(sBtn, t.searchBtn, false);
       var reqBtn = document.getElementById("qaafNotifBellBtn");

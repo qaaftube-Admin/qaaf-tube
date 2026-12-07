@@ -1,4 +1,4 @@
-﻿// QAAF Tube Master Users Sync, Channel Playlists, Admin Importer & Sleek Games Hub (qaaf-users-auth.js v27.0)
+// QAAF Tube Master Users Sync, Channel Playlists, Admin Importer & Sleek Games Hub (qaaf-users-auth.js v27.0)
 (function initQaafUsersDatabaseAndLanguageMaster() {
   var FIREBASE_DEFAULT_URL = "https://qaaftube-6f251-default-rtdb.firebaseio.com";
 
@@ -2605,12 +2605,6 @@
     /* Hide the old main-screen search bar above Shorts (#qaafSearchInput wrapper) */
     var oldMainInp = document.getElementById("qaafSearchInput");
     if (oldMainInp) {
-      var liveDrop = document.getElementById("qaafLiveSearchDropdown");
-      var centerBox = document.getElementById("qaafHeaderCenterSearch");
-      if (liveDrop && centerBox && liveDrop.parentElement !== centerBox) {
-        liveDrop.className = "hidden absolute left-0 right-0 top-full mt-1.5 bg-[#0f141d] border border-emerald-500/40 rounded-2xl shadow-2xl z-[220] max-h-80 overflow-y-auto";
-        centerBox.appendChild(liveDrop);
-      }
       var oldRow = oldMainInp.closest("#videosSection > div");
       if (oldRow && oldRow.id !== "qaafShortsShelf" && oldRow.id !== "videoGrid") {
         oldRow.classList.add("qaaf-old-search-hidden");
@@ -2645,9 +2639,10 @@
           '<input id="qaafHeaderSearchInput" type="text" dir="auto" autocomplete="off" placeholder="Search QAAF Tube..." ' +
             'class="w-full bg-transparent px-4 py-1.5 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none" ' +
             'oninput="window.runQaafHeaderSearchNow(this.value, false)" ' +
-            'onkeydown="if(event.key===\'Enter\'){window.runQaafHeaderSearchNow(this.value, true);}" />' +
+            'onfocus="if(this.value&&this.value.trim()&&typeof window.renderQaafSearchDropdown===\'function\'){window.renderQaafSearchDropdown(this.value);}" ' +
+            'onkeydown="if(event.key===\'Enter\'){event.preventDefault();window.runQaafHeaderSearchNow(this.value, true);}" />' +
           '<button type="button" id="qaafHeaderSearchClearBtn" onclick="window.clearQaafHeaderSearchNow()" class="hidden w-8 h-8 text-slate-400 hover:text-white items-center justify-center text-sm font-bold cursor-pointer shrink-0">&#10005;</button>' +
-          '<button type="button" onclick="window.runQaafHeaderSearchNow(document.getElementById(\'qaafHeaderSearchInput\').value, true)" class="h-full px-3.5 bg-white/10 hover:bg-[#164e3a] border-l border-slate-700/80 text-white flex items-center justify-center cursor-pointer transition shrink-0" title="Search">' +
+          '<button type="button" id="qaafHeaderSearchSubmitBtn" onclick="event.preventDefault();var inp=document.getElementById(\'qaafHeaderSearchInput\');window.runQaafHeaderSearchNow(inp?inp.value:\'\', true);" class="h-full px-3.5 bg-white/10 hover:bg-[#164e3a] border-l border-slate-700/80 text-white flex items-center justify-center cursor-pointer transition shrink-0" title="Search">' +
             '<svg viewBox="0 0 28 28" class="w-5 h-5" fill="none" xmlns="http://www.w3.org/2000/svg">' +
               '<circle cx="12" cy="12" r="8" stroke="#FFFFFF" stroke-width="2.2"/>' +
               '<line x1="18" y1="18" x2="25" y2="25" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>' +
@@ -2658,6 +2653,23 @@
     }
     if (centerSearch.parentElement !== header && rightControls) {
       header.insertBefore(centerSearch, rightControls);
+    }
+
+    var liveDrop = document.getElementById("qaafLiveSearchDropdown");
+    if (liveDrop && centerSearch && liveDrop.parentElement !== centerSearch) {
+      liveDrop.className = "hidden absolute left-0 right-0 top-full mt-1.5 bg-[#0f141d] border border-emerald-500/40 rounded-2xl shadow-2xl z-[220] max-h-80 overflow-y-auto";
+      centerSearch.appendChild(liveDrop);
+    }
+
+    if (!window.__qaafHeaderSearchDocClick) {
+      window.__qaafHeaderSearchDocClick = true;
+      document.addEventListener("click", function(ev) {
+        var cBox = document.getElementById("qaafHeaderCenterSearch");
+        var dropEl = document.getElementById("qaafLiveSearchDropdown");
+        if (dropEl && !dropEl.classList.contains("hidden") && cBox && !cBox.contains(ev.target)) {
+          dropEl.classList.add("hidden");
+        }
+      });
     }
 
     /* Place the Mobile White 'ق' Search Toggle Button inside #headerRightControls right before #langDropdownContainer */
@@ -2686,50 +2698,199 @@
     }
   }
 
+  var headerSearchDebounceTimer = null;
+
+  window.dismissQaafOverlaysForSearch = function() {
+    if (typeof window.closeVideoPlayer === "function") {
+      try { window.closeVideoPlayer(); } catch (e) {}
+    }
+    var pModal = document.getElementById("playerModal");
+    if (pModal) {
+      pModal.classList.add("hidden");
+      pModal.style.display = "none";
+    }
+    if (typeof window.closeQaafBikeRacing3DNow === "function") {
+      try { window.closeQaafBikeRacing3DNow(); } catch (e) {}
+    }
+    if (typeof window.closeStandaloneGameModal === "function") {
+      try { window.closeStandaloneGameModal(); } catch (e) {}
+    }
+    if (typeof window.closeMiniGame === "function") {
+      try { window.closeMiniGame(); } catch (e) {}
+    }
+    if (typeof window.closeQaafProfileDrawer === "function") {
+      try { window.closeQaafProfileDrawer(); } catch (e) {}
+    }
+    [
+      "qaafBike3dFallbackModal",
+      "qaafStandaloneGamesModal",
+      "qaafExternalGameModal",
+      "gamePlayModal",
+      "qaafPersonalTabSection",
+      "qaafProMembershipModal",
+      "userNotifModal",
+      "allChannelsDropdownPopup",
+      "qaafChannelViewHeaderBox"
+    ].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) {
+        var ifr = el.querySelector("iframe");
+        if (ifr) ifr.src = "about:blank";
+        el.classList.add("hidden");
+      }
+    });
+    document.body.classList.remove("qaaf-game-open", "qaaf-player-open", "qaaf-shorts-only-view", "qaaf-games-mode-active");
+    if (typeof window.switchKidsTab === "function") {
+      try { window.switchKidsTab("videos"); } catch (e) {}
+    }
+    var vSec = document.getElementById("videosSection");
+    var gSec = document.getElementById("gamesSection");
+    var catBar = document.getElementById("categoryBar");
+    if (gSec) gSec.classList.add("hidden");
+    if (vSec) vSec.classList.remove("hidden");
+    if (catBar) catBar.classList.remove("hidden");
+  };
+
   window.openQaafMobileHeaderSearch = function() {
     var header = document.getElementById("mainHeader");
     if (!header) return;
     header.classList.add("qaaf-mobile-search-mode");
     var inp = document.getElementById("qaafHeaderSearchInput");
-    if (inp) setTimeout(function() { inp.focus(); }, 60);
+    var clearBtn = document.getElementById("qaafHeaderSearchClearBtn");
+    var curQ = window.qaafActiveSearchQuery || "";
+    if (inp) {
+      if (curQ && !inp.value) inp.value = curQ;
+      if (clearBtn) {
+        var hasVal = Boolean(inp.value && inp.value.length > 0);
+        clearBtn.classList.toggle("hidden", !hasVal);
+        clearBtn.style.display = hasVal ? "flex" : "none";
+      }
+      setTimeout(function() { inp.focus(); }, 60);
+    }
   };
 
   window.closeQaafMobileHeaderSearch = function() {
     var header = document.getElementById("mainHeader");
     if (header) header.classList.remove("qaaf-mobile-search-mode");
+    var drop = document.getElementById("qaafLiveSearchDropdown");
+    if (drop) drop.classList.add("hidden");
   };
 
   window.clearQaafHeaderSearchNow = function() {
+    if (headerSearchDebounceTimer) {
+      clearTimeout(headerSearchDebounceTimer);
+      headerSearchDebounceTimer = null;
+    }
     var inp = document.getElementById("qaafHeaderSearchInput");
     if (inp) {
       inp.value = "";
       inp.focus();
     }
-    window.runQaafHeaderSearchNow("", true);
-  };
-
-  window.runQaafHeaderSearchNow = function(val, isEnter) {
-    var clearBtn = document.getElementById("qaafHeaderSearchClearBtn");
-    if (clearBtn) {
-      clearBtn.style.display = (val && val.length > 0) ? "flex" : "none";
-    }
-    document.body.classList.remove("qaaf-shorts-only-view");
-    if (val && val.trim().length > 0 && typeof window.switchKidsTab === "function") {
-      window.switchKidsTab("videos");
-    }
-    window.qaafActiveSearchQuery = val || "";
-    window.qaafGridPageLimit = 24;
     var origInp = document.getElementById("qaafSearchInput");
-    if (origInp && origInp.value !== val) {
-      origInp.value = val || "";
+    if (origInp) origInp.value = "";
+    var origClr = document.getElementById("qaafSearchClearBtn");
+    if (origClr) origClr.classList.add("hidden");
+    var hClr = document.getElementById("qaafHeaderSearchClearBtn");
+    if (hClr) {
+      hClr.classList.add("hidden");
+      hClr.style.display = "none";
     }
+    var banner = document.getElementById("qaafSearchStatusBanner");
+    if (banner) banner.classList.add("hidden");
+    var drop = document.getElementById("qaafLiveSearchDropdown");
+    if (drop) drop.classList.add("hidden");
+
+    document.body.classList.remove("qaaf-shorts-only-view");
+    if (typeof window.switchKidsTab === "function") {
+      try { window.switchKidsTab("videos"); } catch (e) {}
+    }
+    window.qaafActiveSearchQuery = "";
+    window.qaafGridPageLimit = 24;
     if (typeof window.renderVideosNow === "function") {
       window.renderVideosNow();
     }
+  };
+
+  window.qaafClearSearchNow = window.clearQaafHeaderSearchNow;
+
+  window.runQaafHeaderSearchNow = function(val, isEnter) {
+    var qStr = typeof val === "string" ? val : "";
+    var trimmed = qStr.trim();
+    var hasText = qStr.length > 0;
+
+    var clearBtn = document.getElementById("qaafHeaderSearchClearBtn");
+    if (clearBtn) {
+      clearBtn.classList.toggle("hidden", !hasText);
+      clearBtn.style.display = hasText ? "flex" : "none";
+    }
+
+    var hInp = document.getElementById("qaafHeaderSearchInput");
+    if (hInp && hInp.value !== qStr) {
+      hInp.value = qStr;
+    }
+    var origInp = document.getElementById("qaafSearchInput");
+    if (origInp && origInp.value !== qStr) {
+      origInp.value = qStr;
+    }
+    var origClr = document.getElementById("qaafSearchClearBtn");
+    if (origClr) origClr.classList.toggle("hidden", !trimmed);
+
+    document.body.classList.remove("qaaf-shorts-only-view");
+    window.qaafActiveSearchQuery = qStr;
+    window.qaafGridPageLimit = 24;
+
     if (isEnter) {
+      if (headerSearchDebounceTimer) {
+        clearTimeout(headerSearchDebounceTimer);
+        headerSearchDebounceTimer = null;
+      }
       var drop = document.getElementById("qaafLiveSearchDropdown");
       if (drop) drop.classList.add("hidden");
+      if (trimmed.length > 0) {
+        window.dismissQaafOverlaysForSearch();
+        if (hInp && window.innerWidth < 768) {
+          try { hInp.blur(); } catch (e) {}
+        }
+      } else if (typeof window.switchKidsTab === "function") {
+        window.switchKidsTab("videos");
+      }
+      if (typeof window.renderVideosNow === "function") {
+        window.renderVideosNow();
+      }
+      if (trimmed.length > 0) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      return;
     }
+
+    if (trimmed.length > 0 && typeof window.switchKidsTab === "function") {
+      window.switchKidsTab("videos");
+    }
+
+    if (headerSearchDebounceTimer) {
+      clearTimeout(headerSearchDebounceTimer);
+      headerSearchDebounceTimer = null;
+    }
+
+    if (!trimmed) {
+      var dropEmpty = document.getElementById("qaafLiveSearchDropdown");
+      if (dropEmpty) dropEmpty.classList.add("hidden");
+      if (typeof window.renderVideosNow === "function") {
+        window.renderVideosNow();
+      }
+      return;
+    }
+
+    if (typeof window.renderQaafSearchDropdown === "function") {
+      window.renderQaafSearchDropdown(qStr);
+    }
+
+    headerSearchDebounceTimer = setTimeout(function() {
+      headerSearchDebounceTimer = null;
+      if (typeof window.renderVideosNow === "function") {
+        window.renderVideosNow();
+      }
+    }, 90);
   };
 
   // 3. SAFELY UPDATE #parentModal (HIDE #parentChannelsFilterList & CHANGE #pwaInstallCard TO APK)
@@ -2809,6 +2970,14 @@
       window.qaafActiveSearchQuery = "";
       var hInp = document.getElementById("qaafHeaderSearchInput");
       if (hInp) hInp.value = "";
+      var hClr = document.getElementById("qaafHeaderSearchClearBtn");
+      if (hClr) { hClr.classList.add("hidden"); hClr.style.display = "none"; }
+      var oInp = document.getElementById("qaafSearchInput");
+      if (oInp) oInp.value = "";
+      var oClr = document.getElementById("qaafSearchClearBtn");
+      if (oClr) oClr.classList.add("hidden");
+      var sDrop = document.getElementById("qaafLiveSearchDropdown");
+      if (sDrop) sDrop.classList.add("hidden");
       if (typeof window.renderVideosNow === "function") window.renderVideosNow();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (tab === "shorts") {
@@ -4950,7 +5119,7 @@
     if (prevRender104) prevRender104.apply(this, arguments);
     var grid = document.getElementById("videoGrid");
     if (!grid) return;
-    if ((window.qaafSelectedChannel || "ALL") === "ALL") {
+    if ((window.qaafSelectedChannel || "ALL") === "ALL" && !(window.qaafActiveSearchQuery || "").trim()) {
       var cards = Array.from(grid.children);
       var chSeen = {};
       var primary = [], overflow = [];
@@ -5868,6 +6037,12 @@
       var inp = document.getElementById(id);
       if (inp) inp.value = "";
     });
+    var hClr = document.getElementById("qaafHeaderSearchClearBtn");
+    if (hClr) { hClr.classList.add("hidden"); hClr.style.display = "none"; }
+    var sClr = document.getElementById("qaafSearchClearBtn");
+    if (sClr) sClr.classList.add("hidden");
+    var sDrop = document.getElementById("qaafLiveSearchDropdown");
+    if (sDrop) sDrop.classList.add("hidden");
     var pop = document.getElementById("allChannelsDropdownPopup");
     if (pop) pop.classList.add("hidden");
     try { window.history.pushState({}, "", window.location.pathname); } catch (e) {}

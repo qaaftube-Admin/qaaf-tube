@@ -1,4 +1,4 @@
-﻿// QAAF Tube Player UI, Kids Timer, Fast Renderer, Search & Games Hub (qaaf-player-ui.js)
+// QAAF Tube Player UI, Kids Timer, Fast Renderer, Search & Games Hub (qaaf-player-ui.js)
 
 (function activateSmartThreeColorRequestScanner() {
   // Ensure PIN is hidden immediately on load
@@ -4836,6 +4836,38 @@
   // =========================================================================
   var fastRenderTimer = null;
 
+  // Shared search matcher supporting normal tokens and space-insensitive matching (e.g. "islamfort" -> "Islam Fort")
+  window.qaafMatchesSearchQuery = function(v, rawQuery) {
+    if (!v) return false;
+    var q = String(rawQuery || "").trim().toLowerCase();
+    if (!q) return true;
+    var qCompact = q.replace(/\s+/g, "");
+    var tokens = q.split(/\s+/).filter(Boolean);
+    var titleStr = String(v.title || "").toLowerCase();
+    var channelStr = String(v.channel || "").toLowerCase();
+    var categoryStr = String(v.category || "").toLowerCase();
+    var langStr = String(v.lang || "").toLowerCase();
+    var hay = titleStr + " " + channelStr + " " + categoryStr + " " + langStr;
+    var hayCompact = (titleStr + channelStr + categoryStr + langStr).replace(/\s+/g, "");
+
+    if (qCompact && (
+      hayCompact.indexOf(qCompact) !== -1 ||
+      titleStr.replace(/\s+/g, "").indexOf(qCompact) !== -1 ||
+      channelStr.replace(/\s+/g, "").indexOf(qCompact) !== -1 ||
+      categoryStr.replace(/\s+/g, "").indexOf(qCompact) !== -1
+    )) {
+      return true;
+    }
+
+    for (var t = 0; t < tokens.length; t++) {
+      var tok = tokens[t];
+      if (hay.indexOf(tok) === -1 && hayCompact.indexOf(tok) === -1) {
+        return false;
+      }
+    }
+    return tokens.length > 0;
+  };
+
   function executeFastUnifiedRender() {
     var grid = document.getElementById("videoGrid");
     if (!grid) return;
@@ -4905,12 +4937,7 @@
           if (strictLanguageOnly && v.lang !== preferredContentLang && v.lang !== "global" && !v.universalQuran) continue;
           if (currentSortFilter === "favorites" && !favSet.has(v.id)) continue;
         } else {
-          var hay = ((v.title || "") + " " + (v.channel || "") + " " + (v.category || "")).toLowerCase();
-          var matched = true;
-          for (var t = 0; t < searchTokens.length; t++) {
-            if (hay.indexOf(searchTokens[t]) === -1) { matched = false; break; }
-          }
-          if (!matched) continue;
+          if (!window.qaafMatchesSearchQuery(v, rawSearch)) continue;
         }
         allFiltered.push(v);
       }
@@ -5066,12 +5093,21 @@
     window.qaafActiveRegularVideos = regularVideos;
     var limit = window.qaafGridPageLimit || 24;
     var displayed = regularVideos.slice(0, limit);
-    var renderKey = displayed.map(function(v) { return v.id; }).join(",") + "|" + favSet.size + "|" + plVidSet.size + "|" + (window.qaafSelectedChannel || "ALL") + "|" + (isKidsLocked ? 1 : 0);
+    var catKey = (typeof currentCategory !== "undefined" && currentCategory) ? currentCategory : "all";
+    var sortKey = (typeof currentSortFilter !== "undefined" && currentSortFilter) ? currentSortFilter : "default";
+    var strictKey = (typeof strictLanguageOnly !== "undefined" && strictLanguageOnly) ? 1 : 0;
+    var renderKey = displayed.map(function(v) { return v.id; }).join(",") + "|" + favSet.size + "|" + plVidSet.size + "|" + (window.qaafSelectedChannel || "ALL") + "|" + (isKidsLocked ? 1 : 0) + "|q:" + rawSearch + "|cat:" + catKey + "|sort:" + sortKey + "|sl:" + strictKey + "|sh:" + shortVideos.length;
+    var searchChanged = (grid.dataset.qaafLastSearch || "") !== rawSearch;
 
     if (regularVideos.length === 0 && shortVideos.length === 0) {
       grid.dataset.qaafRenderKey = "";
-      grid.innerHTML = '<div class="col-span-full bg-[#121620] border border-slate-800 rounded-2xl p-8 text-center my-4"><div class="text-3xl mb-2">🕌</div><h4 class="text-sm sm:text-base font-extrabold text-white mb-1">No Videos Found</h4><p class="text-xs text-slate-400">Try selecting All Channels or another category above.</p></div>';
-    } else if (grid.dataset.qaafRenderKey !== renderKey || grid.children.length === 0) {
+      grid.dataset.qaafLastSearch = rawSearch;
+      var safeEmptyQ = rawSearch.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      var emptyMsg = rawSearch
+        ? ('<p class="text-xs text-slate-400 mb-3">No approved videos matched "<strong class="text-white">' + safeEmptyQ + '</strong>".</p><button type="button" onclick="if(window.clearQaafHeaderSearchNow){window.clearQaafHeaderSearchNow();}else if(window.qaafClearSearchNow){window.qaafClearSearchNow();}" class="bg-[#164e3a] hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-extrabold shadow cursor-pointer">✕ Clear Search</button>')
+        : '<p class="text-xs text-slate-400">Try selecting All Channels or another category above.</p>';
+      grid.innerHTML = '<div class="col-span-full bg-[#121620] border border-slate-800 rounded-2xl p-8 text-center my-4"><div class="text-3xl mb-2">🕌</div><h4 class="text-sm sm:text-base font-extrabold text-white mb-1">No Videos Found</h4>' + emptyMsg + '</div>';
+    } else if (searchChanged || Boolean(rawSearch) || grid.dataset.qaafRenderKey !== renderKey || grid.children.length === 0) {
       var frag = document.createDocumentFragment();
       var isAdminMode = isSuperAdmin() && !isKidsLocked;
       for (var d = 0; d < displayed.length; d++) {
@@ -5082,6 +5118,7 @@
       grid.innerHTML = "";
       grid.appendChild(frag);
       grid.dataset.qaafRenderKey = renderKey;
+      grid.dataset.qaafLastSearch = rawSearch;
     }
 
     renderQaafLoadMoreControls(regularVideos.length, displayed.length);
@@ -5744,13 +5781,23 @@
     if (drop) drop.classList.add("hidden");
     var sInput = document.getElementById("qaafSearchInput");
     var sClear = document.getElementById("qaafSearchClearBtn");
+    var hInput = document.getElementById("qaafHeaderSearchInput");
+    var hClear = document.getElementById("qaafHeaderSearchClearBtn");
     if (sInput) sInput.value = "";
     if (sClear) sClear.classList.add("hidden");
+    if (hInput) hInput.value = "";
+    if (hClear) { hClear.classList.add("hidden"); hClear.style.display = "none"; }
+    if (typeof window.dismissQaafOverlaysForSearch === "function") {
+      window.dismissQaafOverlaysForSearch();
+    } else if (typeof window.closeVideoPlayer === "function") {
+      window.closeVideoPlayer();
+    }
     window.qaafActiveSearchQuery = "";
     window.qaafSelectedChannel = chName || "ALL";
     currentCategory = "all";
     window.qaafGridPageLimit = 24;
     window.renderVideosNow();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   window.playVideoFromSearchDropdown = function(vidId) {
@@ -5769,7 +5816,7 @@
     }
 
     var qLower = q.toLowerCase();
-    var tokens = qLower.split(/\s+/).filter(Boolean);
+    var qCompact = qLower.replace(/\s+/g, "");
     var blockedSet = new Set(blockedVideoIds || []);
     var bannedSet = new Set(bannedChannels || []);
 
@@ -5783,14 +5830,12 @@
       if (isKidsLocked && !v.kidsSafe) continue;
 
       var chLow = (v.channel || "").toLowerCase();
-      if (chLow.indexOf(qLower) !== -1) matchedChSet.add(v.channel);
-
-      var hay = ((v.title || "") + " " + chLow + " " + (v.category || "")).toLowerCase();
-      var ok = true;
-      for (var t = 0; t < tokens.length; t++) {
-        if (hay.indexOf(tokens[t]) === -1) { ok = false; break; }
+      var chCompact = chLow.replace(/\s+/g, "");
+      if (chLow.indexOf(qLower) !== -1 || (qCompact && chCompact.indexOf(qCompact) !== -1)) {
+        matchedChSet.add(v.channel);
       }
-      if (ok && matchedVids.length < 8) {
+
+      if (window.qaafMatchesSearchQuery(v, q) && matchedVids.length < 8) {
         matchedVids.push(v);
       }
     }
@@ -5825,12 +5870,14 @@
     }
 
     if (matchedChs.length === 0 && matchedVids.length === 0) {
-      html = '<div class="p-4 text-center text-xs text-slate-400">No videos or channels matched "<strong>' + q + '</strong>".</div>';
+      var safeQ = q.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      html = '<div class="p-4 text-center text-xs text-slate-400">No videos or channels matched "<strong>' + safeQ + '</strong>".</div>';
     }
 
     drop.innerHTML = html;
     drop.classList.remove("hidden");
   }
+  window.renderQaafSearchDropdown = renderFastSearchDropdown;
 
   // Replace #qaafSearchInput and #qaafSearchSubmitBtn listeners cleanly
   var sInput = document.getElementById("qaafSearchInput");
@@ -5844,6 +5891,10 @@
 
     cleanInput.addEventListener("input", function() {
       var val = this.value || "";
+      if (typeof window.runQaafHeaderSearchNow === "function") {
+        window.runQaafHeaderSearchNow(val, false);
+        return;
+      }
       window.qaafActiveSearchQuery = val;
       window.qaafGridPageLimit = 24;
       if (sClear) sClear.classList.toggle("hidden", !val.trim());
@@ -5859,10 +5910,17 @@
     cleanInput.addEventListener("keydown", function(e) {
       if (e.key === "Enter") {
         e.preventDefault();
+        if (typeof window.runQaafHeaderSearchNow === "function") {
+          window.runQaafHeaderSearchNow(this.value || "", true);
+          return;
+        }
         var drop = document.getElementById("qaafLiveSearchDropdown");
         if (drop) drop.classList.add("hidden");
         window.qaafActiveSearchQuery = this.value || "";
         window.qaafGridPageLimit = 24;
+        if (window.qaafActiveSearchQuery.trim() && typeof window.closeVideoPlayer === "function") {
+          window.closeVideoPlayer();
+        }
         window.renderVideosNow();
       }
     });
@@ -5873,11 +5931,19 @@
     sBtn.parentNode.replaceChild(cleanBtn, sBtn);
     cleanBtn.onclick = function(e) {
       e.preventDefault();
+      var inp = document.getElementById("qaafSearchInput");
+      var val = inp ? inp.value : "";
+      if (typeof window.runQaafHeaderSearchNow === "function") {
+        window.runQaafHeaderSearchNow(val, true);
+        return;
+      }
       var drop = document.getElementById("qaafLiveSearchDropdown");
       if (drop) drop.classList.add("hidden");
-      var inp = document.getElementById("qaafSearchInput");
-      window.qaafActiveSearchQuery = inp ? inp.value : "";
+      window.qaafActiveSearchQuery = val;
       window.qaafGridPageLimit = 24;
+      if (val.trim() && typeof window.closeVideoPlayer === "function") {
+        window.closeVideoPlayer();
+      }
       window.renderVideosNow();
     };
   }
@@ -6227,6 +6293,12 @@
         if (sInp) sInp.value = "";
         var sClr = document.getElementById("qaafSearchClearBtn");
         if (sClr) sClr.classList.add("hidden");
+        var hInp = document.getElementById("qaafHeaderSearchInput");
+        if (hInp) hInp.value = "";
+        var hClr = document.getElementById("qaafHeaderSearchClearBtn");
+        if (hClr) { hClr.classList.add("hidden"); hClr.style.display = "none"; }
+        var sDrop = document.getElementById("qaafLiveSearchDropdown");
+        if (sDrop) sDrop.classList.add("hidden");
         var pop = document.getElementById("allChannelsDropdownPopup");
         if (pop) pop.classList.add("hidden");
         document.querySelectorAll("#categoryBar .cat-chip").forEach(function(btn) {
