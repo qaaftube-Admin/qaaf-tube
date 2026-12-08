@@ -68,6 +68,47 @@ const globalLanguagesList = [
     let blockedVideoIds = JSON.parse(localStorage.getItem('qaaf_blocked_videos') || '[]');
     let bannedChannels = JSON.parse(localStorage.getItem('qaaf_banned_channels') || '[]');
     let flaggedVideosQueue = JSON.parse(localStorage.getItem('qaaf_flagged_queue') || '[{"videoId":"v2","title":"Stories of the Prophets — Prophet Ibrahim (AS)","channel":"One4Kids English","reason":"Old Video in Channel Not Suitable for Kids"}]');
+    window.qaafDismissedRequestIds = JSON.parse(localStorage.getItem('qaaf_dismissed_request_ids_v1') || '[]');
+    window.qaafDismissedFlagIds = JSON.parse(localStorage.getItem('qaaf_dismissed_flag_ids_v1') || '[]');
+
+    window.getQaafFlagKey = function(item) {
+      if (!item) return '';
+      return item.flagId ? String(item.flagId) : ('legacy_' + String(item.videoId || '') + '_' + String(item.reason || ''));
+    };
+    window.recordQaafDismissedRequestId = function(reqId) {
+      if (!reqId) return;
+      const key = String(reqId);
+      if (window.qaafDismissedRequestIds.indexOf(key) === -1) {
+        window.qaafDismissedRequestIds.push(key);
+        if (window.qaafDismissedRequestIds.length > 500) window.qaafDismissedRequestIds = window.qaafDismissedRequestIds.slice(-500);
+        try { localStorage.setItem('qaaf_dismissed_request_ids_v1', JSON.stringify(window.qaafDismissedRequestIds)); } catch (e) {}
+      }
+    };
+    window.recordQaafDismissedFlagItem = function(item) {
+      const key = typeof item === 'string' ? item : window.getQaafFlagKey(item);
+      if (!key) return;
+      if (window.qaafDismissedFlagIds.indexOf(key) === -1) {
+        window.qaafDismissedFlagIds.push(key);
+        if (window.qaafDismissedFlagIds.length > 500) window.qaafDismissedFlagIds = window.qaafDismissedFlagIds.slice(-500);
+        try { localStorage.setItem('qaaf_dismissed_flag_ids_v1', JSON.stringify(window.qaafDismissedFlagIds)); } catch (e) {}
+      }
+    };
+    window.updateAllModerationBadges = function() {
+      const fCount = Array.isArray(flaggedVideosQueue) ? flaggedVideosQueue.length : 0;
+      const reqList = Array.isArray(window.parentRequestsQueue) ? window.parentRequestsQueue : (Array.isArray(parentRequestsQueue) ? parentRequestsQueue : []);
+      const rCount = reqList.length;
+      const uCount = Array.isArray(window.qaafChannelUpdatesQueue) ? window.qaafChannelUpdatesQueue.length : 0;
+      const hdrBadge = document.getElementById('adminFlagCountBadge');
+      if (hdrBadge) hdrBadge.innerText = fCount + rCount + uCount;
+      const reqBadge = document.getElementById('adminReqCountBadge');
+      if (reqBadge) reqBadge.innerText = rCount;
+      const sideReq = document.getElementById('admSidebarReqBadge');
+      if (sideReq) sideReq.innerText = rCount;
+      const sideFlag = document.getElementById('admSidebarFlagBadge');
+      if (sideFlag) sideFlag.innerText = fCount;
+      const vidBadge = document.getElementById('admVideosCountBadge');
+      if (vidBadge) vidBadge.innerText = Array.isArray(videosData) ? videosData.length : 0;
+    };
 
     let isKidsLocked = false;
     let currentAppUILang = 'en';
@@ -614,30 +655,78 @@ const globalLanguagesList = [
       },
 
       getStatePayload() {
-        return { videosData, flaggedVideosQueue, parentRequestsQueue, blockedVideoIds, bannedChannels, regionalPromos, isPromoBarEnabled, qaafSecurityToken: 'QAAF_PROTECTED_TOKEN_786_99_MAKKAH', updatedAt: Date.now() };
+        return {
+          videosData,
+          flaggedVideosQueue,
+          parentRequestsQueue,
+          blockedVideoIds,
+          bannedChannels,
+          dismissedRequestIds: window.qaafDismissedRequestIds || [],
+          dismissedFlagIds: window.qaafDismissedFlagIds || [],
+          regionalPromos,
+          isPromoBarEnabled,
+          qaafSecurityToken: 'QAAF_PROTECTED_TOKEN_786_99_MAKKAH',
+          updatedAt: Date.now()
+        };
       },
 
       applyIncomingState(payload, source = 'local') {
         if (!payload) return;
+        const isFullCloudSnapshot = (source === 'cloud' || source === 'none' || source === 'tab') && !!(payload.updatedAt || payload.qaafSecurityToken);
         const incomingUpdatedAt = payload.updatedAt ? String(payload.updatedAt) : '';
         const localUpdatedAt = localStorage.getItem('qaaf_cloud_updated_at') || '';
+
+        const incReqs = Array.isArray(payload.parentRequestsQueue) ? payload.parentRequestsQueue : (isFullCloudSnapshot ? [] : null);
+        const incFlags = Array.isArray(payload.flaggedVideosQueue) ? payload.flaggedVideosQueue : (isFullCloudSnapshot ? [] : null);
+        const incBlocked = Array.isArray(payload.blockedVideoIds) ? payload.blockedVideoIds : (isFullCloudSnapshot ? [] : null);
+        const incBanned = Array.isArray(payload.bannedChannels) ? payload.bannedChannels : (isFullCloudSnapshot ? [] : null);
+        const incDisReq = Array.isArray(payload.dismissedRequestIds) ? payload.dismissedRequestIds : [];
+        const incDisFlag = Array.isArray(payload.dismissedFlagIds) ? payload.dismissedFlagIds : [];
+
+        const payloadSig = [
+          incomingUpdatedAt,
+          Array.isArray(payload.videosData) ? payload.videosData.length : -1,
+          Array.isArray(payload.videosData) && payload.videosData[0] ? payload.videosData[0].id : '',
+          incReqs ? incReqs.length : -1,
+          incReqs && incReqs[0] ? incReqs[0].reqId : '',
+          incFlags ? incFlags.length : -1,
+          incFlags && incFlags[0] ? window.getQaafFlagKey(incFlags[0]) : '',
+          incDisReq.length,
+          incDisFlag.length,
+          incBlocked ? incBlocked.length : -1,
+          incBanned ? incBanned.length : -1
+        ].join('|');
+
         const isIdenticalCloudPayload = !!(
           incomingUpdatedAt &&
           (incomingUpdatedAt === String(window.__qaafLastAppliedCloudUpdatedAt || '') || incomingUpdatedAt === localUpdatedAt) &&
+          payloadSig === String(window.__qaafLastAppliedCloudSig || '') &&
           Array.isArray(payload.videosData) &&
           Array.isArray(videosData) &&
-          videosData.length > 0 &&
           payload.videosData.length === videosData.length &&
-          payload.videosData[0]?.id === videosData[0]?.id
+          (payload.videosData.length === 0 || payload.videosData[0]?.id === videosData[0]?.id)
         );
         if (isIdenticalCloudPayload && source !== 'tab') {
           return;
         }
         if (incomingUpdatedAt) {
           window.__qaafLastAppliedCloudUpdatedAt = incomingUpdatedAt;
+          if (source !== 'tab') localStorage.setItem('qaaf_cloud_updated_at', incomingUpdatedAt);
         }
-        if (Array.isArray(payload.parentRequestsQueue)) {
-          parentRequestsQueue = payload.parentRequestsQueue;
+        window.__qaafLastAppliedCloudSig = payloadSig;
+
+        if (incDisReq.length > 0) {
+          incDisReq.forEach(id => window.recordQaafDismissedRequestId(id));
+        }
+        if (incDisFlag.length > 0) {
+          incDisFlag.forEach(id => window.recordQaafDismissedFlagItem(id));
+        }
+        const disReqSet = new Set((window.qaafDismissedRequestIds || []).map(String));
+        const disFlagSet = new Set((window.qaafDismissedFlagIds || []).map(String));
+
+        if (incReqs !== null) {
+          parentRequestsQueue = incReqs.filter(r => r && (!r.reqId || !disReqSet.has(String(r.reqId))));
+          window.parentRequestsQueue = parentRequestsQueue;
           localStorage.setItem('qaaf_parent_requests', JSON.stringify(parentRequestsQueue));
           renderAdminParentRequests();
         }
@@ -658,16 +747,17 @@ const globalLanguagesList = [
           localStorage.setItem('qaaf_videos_data', JSON.stringify(videosData));
           if (scrubbed && source === 'cloud') this.pushState('Scrubbed Legacy Video Placeholders');
         }
-        if (Array.isArray(payload.flaggedVideosQueue)) {
-          flaggedVideosQueue = payload.flaggedVideosQueue;
+        if (incFlags !== null) {
+          flaggedVideosQueue = incFlags.filter(f => f && !disFlagSet.has(window.getQaafFlagKey(f)));
+          window.flaggedVideosQueue = flaggedVideosQueue;
           localStorage.setItem('qaaf_flagged_queue', JSON.stringify(flaggedVideosQueue));
         }
-        if (Array.isArray(payload.blockedVideoIds)) {
-          blockedVideoIds = payload.blockedVideoIds;
+        if (incBlocked !== null) {
+          blockedVideoIds = incBlocked;
           localStorage.setItem('qaaf_blocked_videos', JSON.stringify(blockedVideoIds));
         }
-        if (Array.isArray(payload.bannedChannels)) {
-          bannedChannels = payload.bannedChannels;
+        if (incBanned !== null) {
+          bannedChannels = incBanned;
           localStorage.setItem('qaaf_banned_channels', JSON.stringify(bannedChannels));
         }
         if (payload.regionalPromos && typeof payload.regionalPromos === 'object') {
@@ -680,6 +770,13 @@ const globalLanguagesList = [
         }
         renderVideos();
         renderAdminFlaggedQueue();
+        if (typeof window.renderAdminActiveVideosCatalog === 'function') {
+          const admModal = document.getElementById('adminDashboardModal');
+          if (admModal && !admModal.classList.contains('hidden')) {
+            window.renderAdminActiveVideosCatalog();
+          }
+        }
+        window.updateAllModerationBadges();
         syncRegionalPromoBar();
         syncAccountUI();
         if (source === 'tab') showSyncToast('⚡ Live update received from another tab!');
@@ -742,8 +839,9 @@ const globalLanguagesList = [
           this.isSyncing = true;
           this.updateStatusBadge('syncing');
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 4500);
-          const res = await fetch(endpoint, { signal: controller.signal });
+          const timeoutId = setTimeout(() => controller.abort(), 5000);
+          const sep = endpoint.indexOf('?') === -1 ? '?' : '&';
+          const res = await fetch(`${endpoint}${sep}t=${Date.now()}`, { cache: 'no-store', signal: controller.signal });
           clearTimeout(timeoutId);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const cloudData = await res.json();
@@ -798,9 +896,13 @@ const globalLanguagesList = [
         verifiedChannelsList: window.verifiedChannelsList || [],
         bannedChannels: bannedChannels || [],
         blockedVideoIds: blockedVideoIds || [],
+        flaggedVideosQueue: flaggedVideosQueue || [],
+        dismissedRequestIds: window.qaafDismissedRequestIds || [],
+        dismissedFlagIds: window.qaafDismissedFlagIds || [],
         regionalPromos: regionalPromos || {},
         isPromoBarEnabled: isPromoBarEnabled !== false,
         parentRequestsQueue: window.parentRequestsQueue || [],
+        realViewsMapJson: JSON.stringify(window.qaafRealViewsMap || {}),
         registeredUsersJson: JSON.stringify(window.registeredUsersMap || {}),
         channelPlaylistsJson: JSON.stringify(window.qaafRealChannelPlaylistsMap || {}),
         playlistVideosCacheJson: JSON.stringify(window.qaafPlaylistVideosCache || {}),
@@ -927,21 +1029,34 @@ const globalLanguagesList = [
       const v = videosData.find(x => x.id === pendingFlagVideoId);
       const reason = document.getElementById('flagReasonSelect').value;
       if (v) {
-        flaggedVideosQueue.unshift({ videoId: v.id, title: v.title, channel: v.channel, reason });
+        const flagItem = {
+          flagId: 'flag_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          videoId: v.id,
+          ytId: v.ytId || '',
+          title: v.title,
+          channel: v.channel,
+          reason,
+          flaggedBy: currentUserEmail || 'Family User',
+          flaggedAt: new Date().toLocaleString()
+        };
+        flaggedVideosQueue.unshift(flagItem);
         localStorage.setItem('qaaf_flagged_queue', JSON.stringify(flaggedVideosQueue));
         qaafCloudSync.pushState('User Video Flag Submitted');
       }
       closeFlagModal();
       syncAccountUI();
-      alert('🚩 Flag notification sent to QAAF Super Admin.');
+      alert('🚩 Flag notification sent to QAAF Admin & Monitors.');
     }
 
     function renderAdminFlaggedQueue() {
       const container = document.getElementById('adminFlaggedList');
-      document.getElementById('adminFlagCountBadge').innerText = flaggedVideosQueue.length;
+      window.updateAllModerationBadges();
       if (!container) return;
+      const isMon = !!(window.isMonitorOnlyUser && window.isMonitorOnlyUser());
       container.innerHTML = flaggedVideosQueue.length === 0 ? `<p class="text-slate-400 py-2">✅ No flagged videos pending.</p>` : '';
       flaggedVideosQueue.forEach((item, idx) => {
+        const flagKey = window.getQaafFlagKey(item).replace(/'/g, "\\'");
+        const banBtnHtml = isMon ? '' : `<button onclick="adminModerateFlag('${flagKey}', 'ban_channel')" class="bg-red-600 text-white px-2.5 py-1 rounded text-[11px] font-bold">⛔ Ban Channel</button>`;
         container.innerHTML += `
           <div class="bg-black/70 border border-slate-800 p-2.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
@@ -949,20 +1064,34 @@ const globalLanguagesList = [
               <p class="text-[11px] text-slate-400">Channel: <strong>${item.channel}</strong> • <span class="text-rose-400">${item.reason}</span></p>
             </div>
             <div class="flex flex-wrap gap-1.5 shrink-0">
-              <button onclick="adminModerateFlag(${idx}, 'block_video')" class="bg-amber-600 text-white px-2.5 py-1 rounded text-[11px] font-bold">🚫 Block Video Only</button>
-              <button onclick="adminModerateFlag(${idx}, 'ban_channel')" class="bg-red-600 text-white px-2.5 py-1 rounded text-[11px] font-bold">⛔ Ban Channel</button>
-              <button onclick="adminModerateFlag(${idx}, 'dismiss')" class="bg-slate-700 text-slate-200 px-2 py-1 rounded text-[11px] font-bold">✅ Keep</button>
+              <button onclick="adminModerateFlag('${flagKey}', 'block_video')" class="bg-amber-600 text-white px-2.5 py-1 rounded text-[11px] font-bold">🚫 Block Video Only</button>
+              ${banBtnHtml}
+              <button onclick="adminModerateFlag('${flagKey}', 'dismiss')" class="bg-slate-700 text-slate-200 px-2 py-1 rounded text-[11px] font-bold">✅ Keep</button>
             </div>
           </div>`;
       });
     }
 
-    function adminModerateFlag(index, action) {
-      const item = flaggedVideosQueue[index];
+    function adminModerateFlag(indexOrKey, action) {
+      if (action === 'ban_channel' && window.isMonitorOnlyUser && window.isMonitorOnlyUser()) {
+        alert('🔒 Access Denied: Only Admin can ban entire channels.');
+        return;
+      }
+      const idx = (typeof indexOrKey === 'number')
+        ? indexOrKey
+        : flaggedVideosQueue.findIndex(f => window.getQaafFlagKey(f) === String(indexOrKey));
+      const item = idx >= 0 ? flaggedVideosQueue[idx] : null;
       if (!item) return;
-      if (action === 'block_video') { blockedVideoIds.push(item.videoId); localStorage.setItem('qaaf_blocked_videos', JSON.stringify(blockedVideoIds)); }
-      else if (action === 'ban_channel') { bannedChannels.push(item.channel); localStorage.setItem('qaaf_banned_channels', JSON.stringify(bannedChannels)); }
-      flaggedVideosQueue.splice(index, 1);
+      window.recordQaafDismissedFlagItem(item);
+      if (action === 'block_video') {
+        if (blockedVideoIds.indexOf(item.videoId) === -1) blockedVideoIds.push(item.videoId);
+        if (item.ytId && blockedVideoIds.indexOf(item.ytId) === -1) blockedVideoIds.push(item.ytId);
+        localStorage.setItem('qaaf_blocked_videos', JSON.stringify(blockedVideoIds));
+      } else if (action === 'ban_channel') {
+        if (bannedChannels.indexOf(item.channel) === -1) bannedChannels.push(item.channel);
+        localStorage.setItem('qaaf_banned_channels', JSON.stringify(bannedChannels));
+      }
+      flaggedVideosQueue.splice(idx, 1);
       localStorage.setItem('qaaf_flagged_queue', JSON.stringify(flaggedVideosQueue));
       renderAdminFlaggedQueue();
       renderVideos();
@@ -1161,7 +1290,7 @@ const globalLanguagesList = [
       const adminBtn = document.getElementById('superAdminHeaderBtn');
       const switchBtn = document.getElementById('switchAdminBtn');
       const roleBadge = document.getElementById('activeAccountRoleBadge');
-      document.getElementById('adminFlagCountBadge').innerText = flaggedVideosQueue.length;
+      window.updateAllModerationBadges();
       if (currentUserEmail) {
         label.innerText = isSuperAdmin() ? 'Admin' : currentUserEmail.split('@')[0];
         document.getElementById('loggedOutView').classList.add('hidden');
@@ -2265,28 +2394,41 @@ const globalLanguagesList = [
       }
     }
 
-    function adminHandleParentRequest(index, decision) {
-      const req = parentRequestsQueue[index];
+    function adminHandleParentRequest(indexOrId, decision) {
+      const list = Array.isArray(window.parentRequestsQueue) ? window.parentRequestsQueue : parentRequestsQueue;
+      const idx = (typeof indexOrId === 'number')
+        ? indexOrId
+        : list.findIndex(r => r && String(r.reqId) === String(indexOrId));
+      const req = idx >= 0 ? list[idx] : null;
       if (!req) return;
+      if (req.reqId) window.recordQaafDismissedRequestId(req.reqId);
       if (decision === 'approve') {
-        videosData.unshift({
-          id: 'v_approved_' + Date.now(),
-          title: req.title,
-          channel: req.channel,
-          lang: req.lang,
-          region: req.lang.toUpperCase(),
-          category: req.category,
-          kidsSafe: (req.category !== 'bayan'),
-          ytId: req.ytId,
-          isCustomAdded: true,
-          duration: '12:00',
-          views: 150,
-          createdAt: Math.floor(Date.now() / 1000)
-        });
+        if (!videosData.some(v => v && v.ytId === req.ytId)) {
+          videosData.unshift({
+            id: 'v_approved_' + Date.now(),
+            title: req.title,
+            channel: req.channel,
+            lang: req.lang || 'global',
+            region: (req.lang || 'global').toUpperCase(),
+            category: req.category || 'kids_cartoon',
+            audienceMode: (req.category === 'bayan' ? 'family_only' : 'both_family_kids'),
+            kidsSafe: (req.category !== 'bayan'),
+            channelVerified: false,
+            ytId: req.ytId,
+            isCustomAdded: true,
+            duration: '',
+            views: 0,
+            createdAt: Math.floor(Date.now() / 1000)
+          });
+          localStorage.setItem('qaaf_videos_data', JSON.stringify(videosData));
+        }
       }
-      parentRequestsQueue.splice(index, 1);
+      list.splice(idx, 1);
+      parentRequestsQueue = list;
+      window.parentRequestsQueue = list;
       localStorage.setItem('qaaf_parent_requests', JSON.stringify(parentRequestsQueue));
       renderAdminParentRequests();
+      if (typeof window.renderAdminActiveVideosCatalog === 'function') window.renderAdminActiveVideosCatalog();
       renderVideos();
       qaafCloudSync.pushState(decision === 'approve' ? 'Approved Parent Video Request' : 'Rejected Parent Video Request');
     }

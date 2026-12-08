@@ -90,20 +90,27 @@
     parentRequestsQueue.forEach(req => {
       const ev = window.evaluateRequestColorCategory(req);
       if (ev.color === 'GREEN') {
-        videosData.unshift({
-          id: 'v_approved_' + Date.now() + '_' + count,
-          title: req.title,
-          channel: req.channel,
-          lang: req.lang || 'ur',
-          region: (req.lang || 'ur').toUpperCase(),
-          category: req.category || 'kids_cartoon',
-          kidsSafe: (req.category !== 'bayan'),
-          ytId: req.ytId,
-          isCustomAdded: true,
-          duration: '12:00',
-          views: 0,
-          createdAt: Math.floor(Date.now() / 1000)
-        });
+        if (req.reqId && typeof window.recordQaafDismissedRequestId === 'function') {
+          window.recordQaafDismissedRequestId(req.reqId);
+        }
+        if (!videosData.some(v => v && v.ytId === req.ytId)) {
+          videosData.unshift({
+            id: 'v_approved_' + Date.now() + '_' + count,
+            title: req.title,
+            channel: req.channel,
+            lang: req.lang || 'ur',
+            region: (req.lang || 'ur').toUpperCase(),
+            category: req.category || 'kids_cartoon',
+            audienceMode: (req.category === 'bayan' ? 'family_only' : 'both_family_kids'),
+            kidsSafe: (req.category !== 'bayan'),
+            channelVerified: false,
+            ytId: req.ytId,
+            isCustomAdded: true,
+            duration: '',
+            views: 0,
+            createdAt: Math.floor(Date.now() / 1000)
+          });
+        }
         count++;
       } else {
         remaining.push(req);
@@ -114,9 +121,11 @@
       return;
     }
     parentRequestsQueue = remaining;
+    window.parentRequestsQueue = remaining;
     localStorage.setItem('qaaf_parent_requests', JSON.stringify(parentRequestsQueue));
     localStorage.setItem('qaaf_videos_data', JSON.stringify(videosData));
     window.renderAdminParentRequests();
+    if (typeof window.renderAdminActiveVideosCatalog === 'function') window.renderAdminActiveVideosCatalog();
     renderVideos();
     if (window.qaafCloudSync) qaafCloudSync.pushState(`Approved ${count} Green Requests`);
     showSyncToast(`✅ Approved ${count} Green Islamic request(s)!`);
@@ -124,12 +133,21 @@
 
   window.adminBatchRejectNonGreen = function() {
     const before = parentRequestsQueue.length;
-    parentRequestsQueue = parentRequestsQueue.filter(req => window.evaluateRequestColorCategory(req).color === 'GREEN');
-    const removed = before - parentRequestsQueue.length;
+    const kept = [];
+    parentRequestsQueue.forEach(req => {
+      if (window.evaluateRequestColorCategory(req).color === 'GREEN') {
+        kept.push(req);
+      } else if (req && req.reqId && typeof window.recordQaafDismissedRequestId === 'function') {
+        window.recordQaafDismissedRequestId(req.reqId);
+      }
+    });
+    const removed = before - kept.length;
     if (removed === 0) {
       alert('No Yellow or Red requests to remove.');
       return;
     }
+    parentRequestsQueue = kept;
+    window.parentRequestsQueue = kept;
     localStorage.setItem('qaaf_parent_requests', JSON.stringify(parentRequestsQueue));
     window.renderAdminParentRequests();
     if (window.qaafCloudSync) qaafCloudSync.pushState(`Rejected ${removed} Off-Topic/Red Requests`);
@@ -138,13 +156,19 @@
 
   window.renderAdminParentRequests = function() {
     const container = document.getElementById('adminParentRequestsList');
-    const qLen = (parentRequestsQueue && parentRequestsQueue.length) || 0;
-    const badge = document.getElementById('adminReqCountBadge');
-    if (badge) badge.innerText = qLen;
-    const sideReq = document.getElementById('admSidebarReqBadge');
-    if (sideReq) sideReq.innerText = qLen;
-    const headerBadge = document.getElementById('adminFlagCountBadge');
-    if (headerBadge) headerBadge.innerText = flaggedVideosQueue.length + qLen;
+    const reqList = Array.isArray(window.parentRequestsQueue) ? window.parentRequestsQueue : (parentRequestsQueue || []);
+    parentRequestsQueue = reqList;
+    const qLen = reqList.length;
+    if (typeof window.updateAllModerationBadges === 'function') {
+      window.updateAllModerationBadges();
+    } else {
+      const badge = document.getElementById('adminReqCountBadge');
+      if (badge) badge.innerText = qLen;
+      const sideReq = document.getElementById('admSidebarReqBadge');
+      if (sideReq) sideReq.innerText = qLen;
+      const headerBadge = document.getElementById('adminFlagCountBadge');
+      if (headerBadge) headerBadge.innerText = flaggedVideosQueue.length + qLen;
+    }
 
     if (!container) return;
     if (qLen === 0) {
@@ -179,6 +203,7 @@
     evaluatedList.forEach(({ req, idx, ev }) => {
       if (adminReqColorFilter !== 'ALL' && ev.color !== adminReqColorFilter) return;
       const safeTitle = (req.title || '').replace(/'/g, "\\'");
+      const reqArg = req.reqId ? `'${String(req.reqId).replace(/'/g, "\\'")}'` : `${idx}`;
       htmlOut += `
         <div class="border-2 ${ev.cardBorder} p-3 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-2 transition">
           <div class="min-w-0 flex-1 space-y-1">
@@ -192,8 +217,8 @@
           </div>
           <div class="flex flex-wrap gap-1.5 shrink-0">
             <button type="button" onclick="adminPreviewRequestedVideo('${req.ytId}', '${safeTitle}')" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold shadow">▶ Listen / Preview</button>
-            <button type="button" onclick="adminHandleParentRequest(${idx}, 'approve')" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-[11px] font-extrabold shadow">✅ Approve Live</button>
-            <button type="button" onclick="adminHandleParentRequest(${idx}, 'reject')" class="bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-lg text-[11px] font-extrabold shadow">🚫 Reject</button>
+            <button type="button" onclick="adminHandleParentRequest(${reqArg}, 'approve')" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-[11px] font-extrabold shadow">✅ Approve Live</button>
+            <button type="button" onclick="adminHandleParentRequest(${reqArg}, 'reject')" class="bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-lg text-[11px] font-extrabold shadow">🚫 Reject</button>
           </div>
         </div>
       `;
@@ -1577,6 +1602,7 @@
       window.adminSelectedCatalogChannel = "ALL";
     }
 
+    var isMon = !!(window.isMonitorOnlyUser && window.isMonitorOnlyUser());
     var htmlOut = "";
 
     if (uniqueChs.length > 0) {
@@ -1598,13 +1624,15 @@
         var isSelected = (activeCh === ch);
         htmlOut += '<div class="inline-flex items-center rounded-lg overflow-hidden border ' + (isSelected ? 'border-emerald-400 bg-emerald-950/60' : 'border-slate-700 bg-black') + '">';
         htmlOut += '<button type="button" onclick="adminFilterCatalogByChannel(\'' + safeCh + '\')" class="px-2.5 py-1 text-[11px] font-bold ' + (isSelected ? 'text-emerald-300' : 'text-slate-200 hover:text-white') + ' transition">🔍 ' + ch + ' (' + cCount + ')</button>';
-        htmlOut += '<button type="button" onclick="adminBanAndRemoveChannel(\'' + safeCh + '\', event)" class="px-2 py-1 bg-rose-950/60 hover:bg-red-600 text-rose-300 hover:text-white text-[10px] font-extrabold border-l border-slate-700 transition" title="Ban Channel">⛔</button>';
+        if (!isMon) {
+          htmlOut += '<button type="button" onclick="adminBanAndRemoveChannel(\'' + safeCh + '\', event)" class="px-2 py-1 bg-rose-950/60 hover:bg-red-600 text-rose-300 hover:text-white text-[10px] font-extrabold border-l border-slate-700 transition" title="Ban Channel">⛔</button>';
+        }
         htmlOut += '</div>';
       });
       htmlOut += '</div></div>';
     }
 
-    if (bannedChannels.length > 0) {
+    if (!isMon && bannedChannels.length > 0) {
       htmlOut += '<div class="bg-rose-950/20 border border-rose-500/30 rounded-xl p-2.5 mb-3">';
       htmlOut += '<p class="text-[10px] font-bold text-rose-300 mb-1.5">⛔ Banned Channels (Click to Unban):</p>';
       htmlOut += '<div class="flex flex-wrap gap-1.5">';
@@ -1636,7 +1664,9 @@
       htmlOut += '</div></div>';
       htmlOut += '<div class="flex items-center gap-1.5 shrink-0">';
       htmlOut += '<button type="button" onclick="adminViewCatalogVideo(\'' + v.id + '\', event)" class="bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1 rounded-lg text-[10px] font-extrabold shadow transition">▶ View</button>';
-      htmlOut += '<button type="button" onclick="adminBanAndRemoveChannel(\'' + safeCh + '\', event)" class="bg-amber-600/20 hover:bg-red-600 border border-amber-500/40 text-amber-300 hover:text-white px-2.5 py-1 rounded-lg text-[10px] font-extrabold transition">⛔ Ban Channel</button>';
+      if (!isMon) {
+        htmlOut += '<button type="button" onclick="adminBanAndRemoveChannel(\'' + safeCh + '\', event)" class="bg-amber-600/20 hover:bg-red-600 border border-amber-500/40 text-amber-300 hover:text-white px-2.5 py-1 rounded-lg text-[10px] font-extrabold transition">⛔ Ban Channel</button>';
+      }
       htmlOut += '<button type="button" onclick="adminDeleteVideoCard(\'' + v.id + '\', event)" class="bg-rose-600/20 hover:bg-rose-600 border border-rose-500/40 text-rose-300 hover:text-white px-2.5 py-1 rounded-lg text-[10px] font-bold transition">🗑️ Video</button>';
       htmlOut += '</div></div>';
     });
@@ -1926,10 +1956,14 @@
   // Upgrade 1: Admin Flagged Videos Queue with Thumbnail, Views, Play/Preview button, Approve/Keep, Block Video, Ban Channel
   window.renderAdminFlaggedQueue = function() {
     var container = document.getElementById("adminFlaggedList");
-    var badge = document.getElementById("adminFlagCountBadge");
-    if (badge) badge.innerText = flaggedVideosQueue.length + ((window.parentRequestsQueue && window.parentRequestsQueue.length) || 0);
-    var sideBadge = document.getElementById("admSidebarFlagBadge");
-    if (sideBadge) sideBadge.innerText = flaggedVideosQueue.length;
+    if (typeof window.updateAllModerationBadges === "function") {
+      window.updateAllModerationBadges();
+    } else {
+      var badge = document.getElementById("adminFlagCountBadge");
+      if (badge) badge.innerText = flaggedVideosQueue.length + ((window.parentRequestsQueue && window.parentRequestsQueue.length) || 0);
+      var sideBadge = document.getElementById("admSidebarFlagBadge");
+      if (sideBadge) sideBadge.innerText = flaggedVideosQueue.length;
+    }
     if (!container) return;
 
     if (flaggedVideosQueue.length === 0) {
@@ -1937,6 +1971,7 @@
       return;
     }
 
+    var isMon = !!(window.isMonitorOnlyUser && window.isMonitorOnlyUser());
     var html = "";
     flaggedVideosQueue.forEach(function(item, idx) {
       var vObj = videosData.find(function(x) { return x.id === item.videoId; });
@@ -1944,6 +1979,8 @@
       var viewsCount = vObj && vObj.views ? ((vObj.views / 1000).toFixed(1) + "K views") : "Active Video";
       var thumbUrl = (vObj && vObj.customThumb) || ("https://i.ytimg.com/vi/" + ytId + "/hqdefault.jpg");
       var safeTitle = (item.title || "Flagged Video").replace(/'/g, "\\'");
+      var flagKey = (typeof window.getQaafFlagKey === "function") ? window.getQaafFlagKey(item) : String(idx);
+      var flagArg = "'" + String(flagKey).replace(/'/g, "\\'") + "'";
 
       html += '<div class="bg-black/75 border border-rose-500/40 p-3 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">';
       html += '<div class="flex items-center gap-3 min-w-0 flex-1">';
@@ -1959,9 +1996,11 @@
 
       html += '<div class="flex flex-wrap items-center gap-1.5 shrink-0">';
       html += '<button type="button" onclick="playVideoInsideAdminModal(\'' + ytId + '\', \'' + safeTitle + '\')" class="bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold shadow">▶ Play / Check</button>';
-      html += '<button type="button" onclick="adminModerateFlag(' + idx + ', \'dismiss\')" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold shadow">✅ Approve (Keep)</button>';
-      html += '<button type="button" onclick="adminModerateFlag(' + idx + ', \'block_video\')" class="bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold shadow">🗑️ Remove Video</button>';
-      html += '<button type="button" onclick="adminModerateFlag(' + idx + ', \'ban_channel\')" class="bg-rose-600 hover:bg-rose-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold shadow">⛔ Ban Channel</button>';
+      html += '<button type="button" onclick="adminModerateFlag(' + flagArg + ', \'dismiss\')" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold shadow">✅ Approve (Keep)</button>';
+      html += '<button type="button" onclick="adminModerateFlag(' + flagArg + ', \'block_video\')" class="bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold shadow">🗑️ Remove Video</button>';
+      if (!isMon) {
+        html += '<button type="button" onclick="adminModerateFlag(' + flagArg + ', \'ban_channel\')" class="bg-rose-600 hover:bg-rose-500 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold shadow">⛔ Ban Channel</button>';
+      }
       html += '</div></div>';
     });
 
@@ -2753,13 +2792,26 @@
   filterOutBadVideos();
 
   // Fix Admin Moderate Flag so "Remove Video" permanently removes the video from videosData AND blocks its ytId
-  window.adminModerateFlag = function(index, action) {
-    var item = flaggedVideosQueue[index];
+  window.adminModerateFlag = function(indexOrKey, action) {
+    if (action === "ban_channel" && window.isMonitorOnlyUser && window.isMonitorOnlyUser()) {
+      alert("🔒 Access Denied: Only Admin can ban entire channels.");
+      return;
+    }
+    var idx = (typeof indexOrKey === "number")
+      ? indexOrKey
+      : flaggedVideosQueue.findIndex(function(f) {
+          return (typeof window.getQaafFlagKey === "function" ? window.getQaafFlagKey(f) : "") === String(indexOrKey);
+        });
+    var item = idx >= 0 ? flaggedVideosQueue[idx] : null;
     if (!item) return;
+    if (typeof window.recordQaafDismissedFlagItem === "function") {
+      window.recordQaafDismissedFlagItem(item);
+    }
     if (action === "block_video") {
       var vObj = videosData.find(function(x) { return x.id === item.videoId; });
-      blockedVideoIds.push(item.videoId);
-      if (vObj && vObj.ytId) blockedVideoIds.push(vObj.ytId);
+      if (blockedVideoIds.indexOf(item.videoId) === -1) blockedVideoIds.push(item.videoId);
+      if (vObj && vObj.ytId && blockedVideoIds.indexOf(vObj.ytId) === -1) blockedVideoIds.push(vObj.ytId);
+      if (item.ytId && blockedVideoIds.indexOf(item.ytId) === -1) blockedVideoIds.push(item.ytId);
       localStorage.setItem("qaaf_blocked_videos", JSON.stringify(blockedVideoIds));
       videosData = videosData.filter(function(x) { return x.id !== item.videoId; });
       localStorage.setItem("qaaf_videos_data", JSON.stringify(videosData));
@@ -2769,11 +2821,11 @@
       videosData = videosData.filter(function(x) { return x.channel !== item.channel; });
       localStorage.setItem("qaaf_videos_data", JSON.stringify(videosData));
     }
-    flaggedVideosQueue.splice(index, 1);
+    flaggedVideosQueue.splice(idx, 1);
     localStorage.setItem("qaaf_flagged_queue", JSON.stringify(flaggedVideosQueue));
     if (typeof window.closeAdminInlinePlayer === "function") window.closeAdminInlinePlayer();
     renderAdminFlaggedQueue();
-    
+    if (typeof window.renderAdminActiveVideosCatalog === "function") window.renderAdminActiveVideosCatalog();
     renderVideos();
     qaafCloudSync.pushState(action === "block_video" ? "Removed Flagged Video" : (action === "ban_channel" ? "Banned Flagged Channel" : "Approved Flagged Video"));
   };
@@ -3542,6 +3594,31 @@
     return !!(uObj && uObj.isMonitor === true);
   };
 
+  window.isMonitorOnlyUser = function() {
+    return !!(window.isMonitorUser && window.isMonitorUser() && !(typeof isSuperAdmin === "function" && isSuperAdmin()));
+  };
+
+  window.isMonitorUrlBlocked = function(rawUrl) {
+    var raw = String(rawUrl || "").trim();
+    if (!raw) return false;
+    var lower = raw.toLowerCase();
+    if (
+      lower.indexOf("/@") !== -1 ||
+      raw.charAt(0) === "@" ||
+      lower.indexOf("/channel/") !== -1 ||
+      lower.indexOf("/c/") !== -1 ||
+      lower.indexOf("/user/") !== -1 ||
+      lower.indexOf("/playlists") !== -1
+    ) {
+      return true;
+    }
+    if (lower.indexOf("list=") !== -1) {
+      var hasSingleVideoId = /(?:youtu\.be\/|youtube\.com\/(?:shorts\/|watch\?v=|watch\?.+&v=))([\w-]{11})/.test(raw);
+      if (!hasSingleVideoId) return true;
+    }
+    return false;
+  };
+
   window.hasModerationAccess = function() {
     return isSuperAdmin() || window.isMonitorUser();
   };
@@ -3584,46 +3661,130 @@
     }
   };
 
-  // 3. Enforce Strict Tab Restrictions when a Monitor opens the Console
-  var RESTRICTED_FOR_MONITOR = ["sponsors", "cloud", "security", "users"];
+  // 3. Enforce Strict Tab Restrictions & Single-Video-Only Tab 1 UI when a Monitor opens the Console
+  var RESTRICTED_FOR_MONITOR = ["analytics", "sponsors", "cloud", "security", "users", "blog"];
 
-  function applyMonitorConsoleRestrictions() {
-    var isMon = window.isMonitorUser() && !isSuperAdmin();
+  window.applyMonitorTab1Restrictions = function() {
+    var isMon = window.isMonitorOnlyUser();
+    var plBtn = document.getElementById("adminFetchPlaylistsBtn");
+    if (plBtn) {
+      if (isMon) {
+        plBtn.classList.add("hidden");
+        plBtn.style.setProperty("display", "none", "important");
+        plBtn.disabled = true;
+      } else {
+        plBtn.classList.remove("hidden");
+        plBtn.style.removeProperty("display");
+        plBtn.disabled = false;
+      }
+    }
+    var plBox = document.getElementById("adminPlaylistSelectorBox");
+    if (plBox && isMon) {
+      plBox.classList.add("hidden");
+      plBox.style.setProperty("display", "none", "important");
+    }
+
+    var verSel = document.getElementById("adminVerifyType");
+    if (verSel) {
+      var chOpt = verSel.querySelector('option[value="channel_verified"]');
+      if (isMon) {
+        verSel.value = "video_verified";
+        verSel.disabled = true;
+        verSel.title = "Monitors can add individual videos/Shorts only (Video Verified Only).";
+        if (chOpt) {
+          chOpt.disabled = true;
+          chOpt.hidden = true;
+          chOpt.style.display = "none";
+        }
+      } else {
+        verSel.disabled = false;
+        verSel.title = "";
+        if (chOpt) {
+          chOpt.disabled = false;
+          chOpt.hidden = false;
+          chOpt.style.display = "";
+        }
+      }
+    }
+
+    var urlInp = document.getElementById("adminYtUrlInput");
+    if (urlInp) {
+      urlInp.placeholder = isMon
+        ? "Paste Single YouTube Video / Short URL or 11-char ID..."
+        : "YouTube Video URL or 11-char ID (e.g. youtu.be/...)";
+    }
+
+    var pubMount = document.getElementById("admMount_publish");
+    if (pubMount) {
+      var notice = document.getElementById("monitorSingleVideoNotice");
+      if (isMon) {
+        if (!notice) {
+          notice = document.createElement("div");
+          notice.id = "monitorSingleVideoNotice";
+          notice.className = "bg-sky-950/50 border border-sky-500/40 text-sky-200 rounded-xl px-3 py-2 text-[11px] font-bold flex items-center gap-2";
+          notice.innerHTML = '<span>🛡️</span> <span>Monitor Mode: You can publish individual YouTube Videos or Shorts only (🟡 Video Verified Only). Full channel imports &amp; channel bans are Admin-only.</span>';
+          pubMount.insertBefore(notice, pubMount.firstChild);
+        }
+        notice.classList.remove("hidden");
+      } else if (notice) {
+        notice.classList.add("hidden");
+      }
+    }
+  };
+
+  window.applyMonitorConsoleRestrictions = function(shouldRedirectTab) {
+    var isMon = window.isMonitorOnlyUser();
     var headerTitle = document.querySelector("#adminDashboardModal h3");
     var headerSub = document.querySelector("#adminDashboardModal h3 + p");
 
     if (isMon) {
       if (headerTitle) headerTitle.innerText = "🛡️ QAAF Tube Monitor Console";
-      if (headerSub) headerSub.innerText = "Content Moderation Mode • Check Requests, Flags & Videos";
+      if (headerSub) headerSub.innerText = "Content Moderation Mode • Single Videos, Requests & Flags";
     } else if (isSuperAdmin()) {
       if (headerTitle) headerTitle.innerText = "👑 QAAF Tube Admin Console";
-      if (headerSub) headerSub.innerText = "qaaftube.com • Super Admin Full Management Center";
+      if (headerSub) headerSub.innerText = "qaaftube.com • Admin Full Management Center";
     }
 
     RESTRICTED_FOR_MONITOR.forEach(function(tabKey) {
       var tabBtn = document.getElementById("admTabBtn_" + tabKey);
       var tabPane = document.getElementById("admPane_" + tabKey);
       if (isMon) {
-        if (tabBtn) tabBtn.classList.add("hidden");
+        if (tabBtn) {
+          tabBtn.classList.add("hidden");
+          tabBtn.style.setProperty("display", "none", "important");
+        }
         if (tabPane) tabPane.classList.add("hidden");
       } else {
-        if (tabBtn) tabBtn.classList.remove("hidden");
+        if (tabBtn) {
+          tabBtn.classList.remove("hidden");
+          tabBtn.style.removeProperty("display");
+        }
       }
     });
 
-    if (isMon) {
-      // Ensure Monitor lands on Publish & Videos or Parent Requests tab
-      switchAdminTab("requests");
+    window.applyMonitorTab1Restrictions();
+
+    if (isMon && shouldRedirectTab) {
+      var activeAllowed = ["publish", "requests", "flags"].some(function(k) {
+        var p = document.getElementById("admPane_" + k);
+        return p && !p.classList.contains("hidden");
+      });
+      if (!activeAllowed) {
+        switchAdminTab("requests");
+      }
     }
-  }
+  };
 
   var prevSwitchAdminTab = window.switchAdminTab;
   window.switchAdminTab = function(tabKey) {
-    if (window.isMonitorUser() && !isSuperAdmin() && RESTRICTED_FOR_MONITOR.indexOf(tabKey) !== -1) {
-      alert("🔒 Access Restricted: Monitors can only manage Videos, Parent Requests, and Reported Flags.");
+    if (window.isMonitorOnlyUser() && RESTRICTED_FOR_MONITOR.indexOf(tabKey) !== -1) {
+      alert("🔒 Access Restricted: Monitors can only manage Single Videos, Parent Requests, and Reported Flags.");
       return;
     }
     if (prevSwitchAdminTab) prevSwitchAdminTab(tabKey);
+    if (window.isMonitorOnlyUser()) {
+      window.applyMonitorConsoleRestrictions(false);
+    }
   };
 
   var prevOpenAdminModal = window.openAdminModal;
@@ -3633,7 +3794,7 @@
       return;
     }
     if (prevOpenAdminModal) prevOpenAdminModal();
-    applyMonitorConsoleRestrictions();
+    window.applyMonitorConsoleRestrictions(true);
   };
 
   // 4. Add "🛡️ Make Monitor / Remove Monitor" & Quick Monitor Creator inside Super Admin's Users & Pro Tab
@@ -3959,49 +4120,174 @@
   }
 
   if (window.qaafCloudSync) {
-    window.qaafCloudSync.pushState = async function(actionLabel) {
+    window.qaafCloudSync.pushState = async function(actionLabel, options) {
       syncRequestQueueReferences(parentRequestsQueue);
       var endpoint = this.getEndpointUrl();
-      var isDeletionAction = actionLabel && (
-        actionLabel.indexOf("Approved") !== -1 ||
-        actionLabel.indexOf("Rejected") !== -1 ||
-        actionLabel.indexOf("Removed") !== -1 ||
-        actionLabel.indexOf("Deleted") !== -1 ||
-        actionLabel.indexOf("Banned") !== -1 ||
-        actionLabel.indexOf("Purged") !== -1 ||
-        actionLabel.indexOf("Cleared") !== -1
+      var label = String(actionLabel || "");
+      var isUserPassiveOrSubmit = (
+        label.indexOf("Request Submitted") !== -1 ||
+        label.indexOf("Flag Submitted") !== -1 ||
+        label.indexOf("Real Video View") !== -1 ||
+        label.indexOf("Video Comment") !== -1 ||
+        label.indexOf("Account Registered") !== -1 ||
+        label.indexOf("Password Reset") !== -1
+      );
+      var isResetOrBackup = (
+        label.indexOf("Reset to Clean") !== -1 ||
+        label.indexOf("Backup Restored") !== -1
+      );
+      var isDeleteOrBanOrUnban = (
+        label.indexOf("Deleted") !== -1 ||
+        label.indexOf("Removed") !== -1 ||
+        label.indexOf("Blocked") !== -1 ||
+        label.indexOf("Banned") !== -1 ||
+        label.indexOf("Unbanned") !== -1
+      );
+      var isUserAccountMutation = (
+        label.indexOf("Assigned Monitor") !== -1 ||
+        label.indexOf("Removed Monitor") !== -1 ||
+        label.indexOf("Created Monitor") !== -1 ||
+        label.indexOf("Activated Pro") !== -1 ||
+        label.indexOf("Revoked Pro") !== -1 ||
+        label.indexOf("Updated Password") !== -1 ||
+        label.indexOf("Deleted User") !== -1
       );
 
-      if (endpoint && !isDeletionAction) {
+      if (endpoint) {
         try {
-          var getRes = await fetch(endpoint + "?t=" + Date.now());
+          var sep = endpoint.indexOf("?") === -1 ? "?" : "&";
+          var getRes = await fetch(endpoint + sep + "t=" + Date.now(), { cache: "no-store" });
           if (getRes.ok) {
             var cloudState = await getRes.json();
             if (cloudState && typeof cloudState === "object") {
-              if (Array.isArray(cloudState.parentRequestsQueue)) {
-                var mergedReqs = mergeArraysByKey(parentRequestsQueue, cloudState.parentRequestsQueue, "reqId");
-                syncRequestQueueReferences(mergedReqs);
-              }
-              if (Array.isArray(cloudState.flaggedVideosQueue)) {
-                flaggedVideosQueue = mergeArraysByKey(flaggedVideosQueue, cloudState.flaggedVideosQueue, "videoId");
-                localStorage.setItem("qaaf_flagged_queue", JSON.stringify(flaggedVideosQueue));
-              }
+              // 1. Merge Dismissed / Processed Request & Flag IDs (NEVER resurrect handled items!)
+              var cloudDisReq = Array.isArray(cloudState.dismissedRequestIds) ? cloudState.dismissedRequestIds : [];
+              var cloudDisFlag = Array.isArray(cloudState.dismissedFlagIds) ? cloudState.dismissedFlagIds : [];
+              cloudDisReq.forEach(function(id) {
+                if (typeof window.recordQaafDismissedRequestId === "function") window.recordQaafDismissedRequestId(id);
+              });
+              cloudDisFlag.forEach(function(id) {
+                if (typeof window.recordQaafDismissedFlagItem === "function") window.recordQaafDismissedFlagItem(id);
+              });
+              var disReqSet = new Set((window.qaafDismissedRequestIds || []).map(String));
+              var disFlagSet = new Set((window.qaafDismissedFlagIds || []).map(String));
+
+              // 2. Merge Parent Requests & Filter Out Dismissed IDs
+              var cloudReqs = Array.isArray(cloudState.parentRequestsQueue) ? cloudState.parentRequestsQueue : [];
+              var mergedReqs = mergeArraysByKey(parentRequestsQueue, cloudReqs, "reqId").filter(function(r) {
+                return r && (!r.reqId || !disReqSet.has(String(r.reqId)));
+              });
+              syncRequestQueueReferences(mergedReqs);
+
+              // 3. Merge Flagged Videos & Filter Out Dismissed Flag Keys
+              var cloudFlags = Array.isArray(cloudState.flaggedVideosQueue) ? cloudState.flaggedVideosQueue : [];
+              var mergedFlags = [];
+              var seenFlagKeys = {};
+              (flaggedVideosQueue || []).concat(cloudFlags).forEach(function(item) {
+                if (!item) return;
+                var fk = (typeof window.getQaafFlagKey === "function") ? window.getQaafFlagKey(item) : (item.videoId || JSON.stringify(item));
+                if (!disFlagSet.has(fk) && !seenFlagKeys[fk]) {
+                  seenFlagKeys[fk] = true;
+                  mergedFlags.push(item);
+                }
+              });
+              flaggedVideosQueue = mergedFlags;
+              window.flaggedVideosQueue = mergedFlags;
+              localStorage.setItem("qaaf_flagged_queue", JSON.stringify(flaggedVideosQueue));
+
+              // 4. Merge Registered Users safely
+              var cloudUsers = {};
               if (cloudState.registeredUsersJson && typeof cloudState.registeredUsersJson === "string") {
+                try { cloudUsers = JSON.parse(cloudState.registeredUsersJson) || {}; } catch (e) {}
+              } else if (cloudState.registeredUsersMap && typeof cloudState.registeredUsersMap === "object") {
+                cloudUsers = cloudState.registeredUsersMap;
+              }
+              if (label.indexOf("Deleted User") === -1) {
+                Object.keys(cloudUsers).forEach(function(uk) {
+                  var uItem = cloudUsers[uk];
+                  var realK = (uItem && (uItem.userKey || uItem.email)) ? String(uItem.userKey || uItem.email).toLowerCase() : uk;
+                  if (!window.registeredUsersMap[realK]) {
+                    window.registeredUsersMap[realK] = uItem;
+                  } else if (!isUserAccountMutation && isUserPassiveOrSubmit) {
+                    // For passive actions, don't let stale local user role overwrite admin-updated cloud role
+                    if (typeof uItem.isMonitor === "boolean") window.registeredUsersMap[realK].isMonitor = uItem.isMonitor;
+                    if (typeof uItem.isPro === "boolean") window.registeredUsersMap[realK].isPro = uItem.isPro;
+                  }
+                });
+                localStorage.setItem("qaaf_registered_users", JSON.stringify(window.registeredUsersMap));
+              }
+
+              // 5. Merge Real Views Map
+              if (cloudState.realViewsMapJson && typeof cloudState.realViewsMapJson === "string") {
                 try {
-                  var parsedCloudUsers = JSON.parse(cloudState.registeredUsersJson);
-                  Object.keys(parsedCloudUsers || {}).forEach(function(uk) {
-                    if (!window.registeredUsersMap[uk]) window.registeredUsersMap[uk] = parsedCloudUsers[uk];
+                  var cvMap = JSON.parse(cloudState.realViewsMapJson) || {};
+                  window.qaafRealViewsMap = window.qaafRealViewsMap || {};
+                  Object.keys(cvMap).forEach(function(k) {
+                    var cv = parseInt(cvMap[k], 10) || 0;
+                    var lv = parseInt(window.qaafRealViewsMap[k], 10) || 0;
+                    window.qaafRealViewsMap[k] = Math.max(cv, lv);
                   });
+                  localStorage.setItem("qaaf_real_inapp_views_map", JSON.stringify(window.qaafRealViewsMap));
                 } catch (e) {}
               }
-              if (cloudState.registeredUsersMap && typeof cloudState.registeredUsersMap === "object") {
-                Object.keys(cloudState.registeredUsersMap).forEach(function(uk) {
-                  var uItem = cloudState.registeredUsersMap[uk];
-                  var realK = (uItem && (uItem.userKey || uItem.email)) ? String(uItem.userKey || uItem.email).toLowerCase() : uk;
-                  if (!window.registeredUsersMap[realK]) window.registeredUsersMap[realK] = uItem;
-                });
+
+              // 6. Protect Live Catalog & Moderation Lists from Stale Local Overwrites!
+              if (isUserPassiveOrSubmit) {
+                if (Array.isArray(cloudState.videosData) && cloudState.videosData.length > 0) {
+                  videosData = cloudState.videosData;
+                }
+                if (Array.isArray(cloudState.verifiedChannelsList)) {
+                  window.verifiedChannelsList = cloudState.verifiedChannelsList;
+                  localStorage.setItem("qaaf_verified_channels", JSON.stringify(window.verifiedChannelsList));
+                }
+                if (Array.isArray(cloudState.bannedChannels)) {
+                  bannedChannels = cloudState.bannedChannels;
+                }
+                if (Array.isArray(cloudState.blockedVideoIds)) {
+                  blockedVideoIds = cloudState.blockedVideoIds;
+                }
+                if (cloudState.regionalPromos && typeof cloudState.regionalPromos === "object") {
+                  regionalPromos = cloudState.regionalPromos;
+                }
+                if (cloudState.isPromoBarEnabled !== undefined) {
+                  isPromoBarEnabled = !!cloudState.isPromoBarEnabled;
+                }
+              } else if (!isResetOrBackup && !isDeleteOrBanOrUnban) {
+                // Concurrent Admin/Monitor additions (Approve Request / Push Video / Approve Daily Update):
+                // Merge cloud blocks/bans & cloud-added videos so Monitor A & Monitor B don't clobber each other!
+                if (Array.isArray(cloudState.blockedVideoIds)) {
+                  cloudState.blockedVideoIds.forEach(function(id) {
+                    if (blockedVideoIds.indexOf(id) === -1) blockedVideoIds.push(id);
+                  });
+                }
+                if (Array.isArray(cloudState.bannedChannels)) {
+                  cloudState.bannedChannels.forEach(function(ch) {
+                    if (bannedChannels.indexOf(ch) === -1) bannedChannels.push(ch);
+                  });
+                }
+                if (Array.isArray(cloudState.verifiedChannelsList) && label.indexOf("Marked Video-Only") === -1) {
+                  cloudState.verifiedChannelsList.forEach(function(ch) {
+                    if (window.verifiedChannelsList && window.verifiedChannelsList.indexOf(ch) === -1) {
+                      window.verifiedChannelsList.push(ch);
+                    }
+                  });
+                }
+                if (Array.isArray(cloudState.videosData)) {
+                  var localVidKeys = new Set();
+                  (videosData || []).forEach(function(v) {
+                    if (v && v.ytId) localVidKeys.add(v.ytId);
+                    if (v && v.id) localVidKeys.add(v.id);
+                  });
+                  var blockedSet = new Set(blockedVideoIds || []);
+                  var bannedSet = new Set(bannedChannels || []);
+                  cloudState.videosData.forEach(function(cv) {
+                    if (!cv) return;
+                    if (blockedSet.has(cv.id) || blockedSet.has(cv.ytId) || bannedSet.has(cv.channel)) return;
+                    if ((cv.ytId && localVidKeys.has(cv.ytId)) || (cv.id && localVidKeys.has(cv.id))) return;
+                    videosData.push(cv);
+                  });
+                }
               }
-              localStorage.setItem("qaaf_registered_users", JSON.stringify(window.registeredUsersMap));
             }
           }
         } catch (e) {}
@@ -4009,6 +4295,10 @@
 
       var payload = this.getStatePayload();
       payload.parentRequestsQueue = parentRequestsQueue;
+      payload.flaggedVideosQueue = flaggedVideosQueue;
+      payload.dismissedRequestIds = window.qaafDismissedRequestIds || [];
+      payload.dismissedFlagIds = window.qaafDismissedFlagIds || [];
+      payload.realViewsMapJson = JSON.stringify(window.qaafRealViewsMap || {});
       payload.registeredUsersJson = JSON.stringify(window.registeredUsersMap || {});
       payload.channelPlaylistsJson = JSON.stringify(window.qaafRealChannelPlaylistsMap || {});
       payload.playlistVideosCacheJson = JSON.stringify(window.qaafPlaylistVideosCache || {});
@@ -4022,6 +4312,11 @@
       localStorage.setItem("qaaf_regional_promos_v7", JSON.stringify(payload.regionalPromos));
       localStorage.setItem("qaaf_promo_bar_enabled", payload.isPromoBarEnabled.toString());
 
+      if (typeof window.updateAllModerationBadges === "function") window.updateAllModerationBadges();
+      if (this.broadcastChannel) {
+        try { this.broadcastChannel.postMessage({ type: "STATE_UPDATE", payload: payload }); } catch (e) {}
+      }
+
       if (endpoint) {
         try {
           this.isSyncing = true;
@@ -4032,6 +4327,7 @@
             body: JSON.stringify(payload)
           });
           var nowTime = new Date().toLocaleTimeString();
+          window.__qaafLastAppliedCloudUpdatedAt = String(payload.updatedAt);
           localStorage.setItem("qaaf_cloud_last_synced", nowTime);
           localStorage.setItem("qaaf_cloud_last_sync_ts", Date.now().toString());
           localStorage.setItem("qaaf_cloud_updated_at", payload.updatedAt.toString());
@@ -4044,6 +4340,83 @@
       }
     };
   }
+
+  // =========================================================================
+  // 6. LIGHTWEIGHT LIVE MODERATION SYNC POLLING (15s WHEN CONSOLE OPEN & VISIBLE)
+  // =========================================================================
+  var modLiveSyncTimer = null;
+  var isModLiveSyncInFlight = false;
+
+  function isAdminConsoleOpen() {
+    var m = document.getElementById("adminDashboardModal");
+    return !!(m && !m.classList.contains("hidden") && m.style.display !== "none");
+  }
+
+  function isEditingAdminInput() {
+    var ae = document.activeElement;
+    if (!ae) return false;
+    var modal = document.getElementById("adminDashboardModal");
+    if (!modal || !modal.contains(ae)) return false;
+    var tag = (ae.tagName || "").toUpperCase();
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+  }
+
+  window.syncModerationNow = async function(silent) {
+    if (isModLiveSyncInFlight) return;
+    if (document.hidden && !silent) return;
+    isModLiveSyncInFlight = true;
+    try {
+      if (window.qaafCloudSync && typeof window.qaafCloudSync.pullFromCloud === "function") {
+        await window.qaafCloudSync.pullFromCloud(true);
+      }
+      if (typeof window.pullChannelUpdatesFromCloud === "function") {
+        await window.pullChannelUpdatesFromCloud(true);
+      }
+      syncRequestQueueReferences(parentRequestsQueue);
+      if (typeof renderAdminParentRequests === "function") renderAdminParentRequests();
+      if (typeof renderAdminFlaggedQueue === "function") renderAdminFlaggedQueue();
+      if (typeof window.renderAdminDailyChannelUpdatesBox === "function") window.renderAdminDailyChannelUpdatesBox();
+      if (isAdminConsoleOpen()) {
+        var pubPane = document.getElementById("admPane_publish");
+        if (pubPane && !pubPane.classList.contains("hidden") && typeof window.renderAdminActiveVideosCatalog === "function") {
+          window.renderAdminActiveVideosCatalog();
+        }
+        var usersPane = document.getElementById("admPane_users");
+        if (usersPane && !usersPane.classList.contains("hidden") && !isEditingAdminInput() && typeof window.renderAdminUsersTable === "function") {
+          window.renderAdminUsersTable();
+        }
+        if (window.isMonitorOnlyUser && window.isMonitorOnlyUser() && typeof window.applyMonitorConsoleRestrictions === "function") {
+          window.applyMonitorConsoleRestrictions(false);
+        }
+      }
+      if (typeof window.updateAllModerationBadges === "function") window.updateAllModerationBadges();
+      if (typeof updateNotifBadges === "function") updateNotifBadges();
+    } catch (e) {
+    } finally {
+      isModLiveSyncInFlight = false;
+    }
+  };
+
+  window.startModerationLiveSync = function() {
+    if (modLiveSyncTimer) clearInterval(modLiveSyncTimer);
+    modLiveSyncTimer = setInterval(function() {
+      if (!isAdminConsoleOpen() || document.hidden) return;
+      window.syncModerationNow(true);
+    }, 15000);
+  };
+
+  window.stopModerationLiveSync = function() {
+    if (modLiveSyncTimer) {
+      clearInterval(modLiveSyncTimer);
+      modLiveSyncTimer = null;
+    }
+  };
+
+  document.addEventListener("visibilitychange", function() {
+    if (!document.hidden && isAdminConsoleOpen()) {
+      window.syncModerationNow(true);
+    }
+  });
 
   window.parentSubmitChannelRequest = function() {
     var urlInput = document.getElementById("parentYtUrlInput");
@@ -4108,13 +4481,27 @@
   var prevOpenAdmModal = window.openAdminModal;
   window.openAdminModal = function() {
     if (prevOpenAdmModal) prevOpenAdmModal();
-    if (window.qaafCloudSync) {
-      window.qaafCloudSync.pullFromCloud(true).then(function() {
-        syncRequestQueueReferences(parentRequestsQueue);
-        renderAdminParentRequests();
-        renderAdminFlaggedQueue();
-        if (window.renderAdminUsersTable) window.renderAdminUsersTable();
-      });
+    if (typeof window.syncModerationNow === "function") {
+      window.syncModerationNow(true);
+    }
+    if (typeof window.startModerationLiveSync === "function") {
+      window.startModerationLiveSync();
+    }
+  };
+
+  var prevCloseAdmModalSync = window.closeAdminModal;
+  window.closeAdminModal = function() {
+    if (typeof window.stopModerationLiveSync === "function") {
+      window.stopModerationLiveSync();
+    }
+    if (prevCloseAdmModalSync) prevCloseAdmModalSync();
+  };
+
+  var prevSwitchTabSync = window.switchAdminTab;
+  window.switchAdminTab = function(tabKey) {
+    if (prevSwitchTabSync) prevSwitchTabSync(tabKey);
+    if ((tabKey === "publish" || tabKey === "requests" || tabKey === "flags") && typeof window.syncModerationNow === "function") {
+      window.syncModerationNow(true);
     }
   };
 
@@ -4220,6 +4607,10 @@
 
   window.adminToggleChannelVerifiedStatus = function(chName, ev) {
     if (ev) ev.stopPropagation();
+    if (window.isMonitorOnlyUser && window.isMonitorOnlyUser()) {
+      alert("🔒 Access Denied: Only Admin can mark full channels as verified.");
+      return;
+    }
     if (!chName) return;
     var idx = window.verifiedChannelsList.indexOf(chName);
     var nowVerified = false;
@@ -4431,10 +4822,14 @@
       else audSelect.value = "both_family_kids";
     });
 
-    // Auto-select "Full Channel Verified" when a @Channel URL is typed
+    // Auto-select "Full Channel Verified" when a @Channel URL is typed (Admin only)
     var ytUrlInp = document.getElementById("adminYtUrlInput");
     if (ytUrlInp) {
       ytUrlInp.addEventListener("input", function() {
+        if (window.isMonitorOnlyUser && window.isMonitorOnlyUser()) {
+          verSelect.value = "video_verified";
+          return;
+        }
         var v = (this.value || "").trim();
         if (v.indexOf("/@") !== -1 || v.indexOf("@") === 0 || v.indexOf("/channel/") !== -1) {
           verSelect.value = "channel_verified";
@@ -4470,8 +4865,8 @@
     var audEl = document.getElementById("adminVideoAudience");
     var verEl = document.getElementById("adminVerifyType");
     var audVal = audEl ? audEl.value : "both_family_kids";
-    var isChVerified = verEl ? (verEl.value === "channel_verified") : false;
-    var chName = (document.getElementById("adminChannelName") ? document.getElementById("adminChannelName").value : "").trim();
+    var isMon = !!(window.isMonitorOnlyUser && window.isMonitorOnlyUser());
+    var isChVerified = (!isMon && verEl) ? (verEl.value === "channel_verified") : false;
 
     var beforeLen = videosData.length;
     if (prevAdminAdd) prevAdminAdd();
@@ -4493,37 +4888,10 @@
       localStorage.setItem("qaaf_verified_channels", JSON.stringify(window.verifiedChannelsList));
       localStorage.setItem("qaaf_videos_data", JSON.stringify(videosData));
       renderVideos();
-      
-      
-      // AUTO 1-CLICK INSTANT PUSH TO FIREBASE CLOUD
-      const fbEndpoint2 = "https://qaaftube-6f251-default-rtdb.firebaseio.com/qaaf_global_state.json";
-      const cloudPayload2 = {
-        videosData: videosData || [],
-        verifiedChannelsList: window.verifiedChannelsList || [],
-        bannedChannels: bannedChannels || [],
-        blockedVideoIds: blockedVideoIds || [],
-        regionalPromos: regionalPromos || {},
-        isPromoBarEnabled: isPromoBarEnabled !== false,
-        parentRequestsQueue: window.parentRequestsQueue || [],
-        registeredUsersJson: JSON.stringify(window.registeredUsersMap || {}),
-        channelPlaylistsJson: JSON.stringify(window.qaafRealChannelPlaylistsMap || {}),
-        playlistVideosCacheJson: JSON.stringify(window.qaafPlaylistVideosCache || {}),
-        qaafSecurityToken: "QAAF_PROTECTED_TOKEN_786_99_MAKKAH",
-        updatedAt: Date.now()
-      };
-      fetch(fbEndpoint2, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(cloudPayload2)
-      }).then(res => {
-        if (res.ok) {
-          localStorage.setItem("qaaf_cloud_last_synced", new Date().toLocaleTimeString());
-          localStorage.setItem("qaaf_cloud_last_sync_ts", Date.now().toString());
-          localStorage.setItem("qaaf_cloud_updated_at", cloudPayload2.updatedAt.toString());
-          if (window.qaafCloudSync) window.qaafCloudSync.updateStatusBadge("connected");
-          showSyncToast(`☁️ کلاؤڈ پر فوراً منتقل ہو گیا!`);
-        }
-      }).catch(e => console.warn(e));
+      if (typeof window.renderAdminActiveVideosCatalog === "function") window.renderAdminActiveVideosCatalog();
+      if (window.qaafCloudSync && typeof window.qaafCloudSync.pushState === "function") {
+        window.qaafCloudSync.pushState(isMon ? "Monitor Published Single Video" : "Published Video");
+      }
     }
   };
 
@@ -4591,10 +4959,11 @@
     });
   };
 
-  // Also add 1-click "🟢 Channel Verified / 🟡 Video Verified" toggle in Admin Active Channels Bar
+  // Also add 1-click "🟢 Channel Verified / 🟡 Video Verified" toggle in Admin Active Channels Bar (Admin-only)
   var baseAdminCatalog = window.renderAdminActiveVideosCatalog;
   window.renderAdminActiveVideosCatalog = function() {
     if (baseAdminCatalog) baseAdminCatalog();
+    if (window.isMonitorOnlyUser && window.isMonitorOnlyUser()) return;
     var listEl = document.getElementById("adminActiveVideosCatalogList");
     if (!listEl) return;
 

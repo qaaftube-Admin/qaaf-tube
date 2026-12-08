@@ -1266,6 +1266,7 @@
   window.qaafRejectedUpdateYtIds = JSON.parse(localStorage.getItem("qaaf_rejected_update_ytids_v1") || "[]");
 
   window.isStrictlyMainSuperAdmin = function() {
+    if (typeof window.isMonitorOnlyUser === "function" && window.isMonitorOnlyUser()) return false;
     var role = String(window.currentLoggedInRole || (typeof currentUserRole !== "undefined" ? currentUserRole : "") || localStorage.getItem("qaaf_user_role") || "").toLowerCase();
     if (role === "monitor" || window.isMonitorRoleActive === true) return false;
     if (role === "superadmin") return true;
@@ -1343,6 +1344,9 @@
       pickerBox.id = "adminPlaylistSelectorBox";
       pickerBox.className = "hidden bg-[#0e131d] border-2 border-emerald-500/50 rounded-2xl p-3.5 space-y-3 text-xs mt-2";
       previewCont.parentNode.insertBefore(pickerBox, previewCont.nextSibling);
+    }
+    if (typeof window.applyMonitorTab1Restrictions === "function") {
+      window.applyMonitorTab1Restrictions();
     }
   }
 
@@ -1456,6 +1460,10 @@
   }
 
   window.adminFetchChannelPlaylistsForPicker = async function() {
+    if (typeof window.isMonitorOnlyUser === "function" && window.isMonitorOnlyUser()) {
+      alert("Monitors can add individual videos/Shorts only. Full channel imports are Admin-only.");
+      return;
+    }
     ensureAdminPlaylistSelectorUI();
     var urlInp = document.getElementById("adminYtUrlInput");
     var chInp = document.getElementById("adminChannelName");
@@ -1495,6 +1503,10 @@
   };
 
   window.adminImportSelectedPlaylistsNow = async function() {
+    if (typeof window.isMonitorOnlyUser === "function" && window.isMonitorOnlyUser()) {
+      alert("Monitors can add individual videos/Shorts only. Full channel imports are Admin-only.");
+      return;
+    }
     var allPls = window.qaafAdminFetchedPlaylists || [];
     if (allPls.length === 0) return;
 
@@ -1673,6 +1685,17 @@
     ensureAdminPlaylistSelectorUI();
     var urlInp = document.getElementById("adminYtUrlInput");
     var raw = (urlInp ? urlInp.value : "").trim();
+    if (typeof window.isMonitorOnlyUser === "function" && window.isMonitorOnlyUser()) {
+      if (typeof window.isMonitorUrlBlocked === "function" && window.isMonitorUrlBlocked(raw)) {
+        alert("Monitors can add individual videos/Shorts only. Full channel imports are Admin-only.");
+        return;
+      }
+      window.qaafLastFetchedChannelVideoIds = [];
+      if (baseAutoFetch) {
+        await baseAutoFetch();
+      }
+      return;
+    }
     var isChannelUrl = raw && (raw.indexOf("/@") !== -1 || raw.indexOf("@") === 0 || raw.indexOf("/channel/") !== -1 || raw.indexOf("/c/") !== -1 || raw.indexOf("/user/") !== -1);
 
     if (baseAutoFetch) {
@@ -1702,12 +1725,25 @@
     var chName = (chInp ? chInp.value : "").trim() || (window.adminPendingBatchChannel ? window.adminPendingBatchChannel.channelTitle : "") || "";
     var rawTitle = (titleInp ? titleInp.value : "").trim();
     var rawUrl = (urlInp ? urlInp.value : "").trim();
+    var isMon = (typeof window.isMonitorOnlyUser === "function" && window.isMonitorOnlyUser());
+    if (isMon) {
+      if (typeof window.isMonitorUrlBlocked === "function" && window.isMonitorUrlBlocked(rawUrl)) {
+        alert("Monitors can add individual videos/Shorts only. Full channel imports are Admin-only.");
+        return;
+      }
+      var hasSingleId = (typeof extractYouTubeId === "function" && extractYouTubeId(rawUrl)) || (typeof pendingAdminYtId !== "undefined" && pendingAdminYtId);
+      if (!hasSingleId) {
+        alert("Please paste a valid individual YouTube Video or Short URL/ID.");
+        return;
+      }
+      window.qaafLastFetchedChannelVideoIds = [];
+    }
     var lang = document.getElementById("adminVideoLang") ? document.getElementById("adminVideoLang").value : "global";
     var cat = document.getElementById("adminVideoCat") ? document.getElementById("adminVideoCat").value : "quran";
     var audEl = document.getElementById("adminVideoAudience");
     var audVal = audEl ? audEl.value : (cat === "bayan" ? "family_only" : "both_family_kids");
 
-    var isChannelPack = rawTitle.indexOf("[Channel Pack:") !== -1 || (rawUrl && (rawUrl.indexOf("/@") !== -1 || rawUrl.indexOf("@") === 0 || rawUrl.indexOf("/channel/") !== -1));
+    var isChannelPack = !isMon && (rawTitle.indexOf("[Channel Pack:") !== -1 || (rawUrl && (rawUrl.indexOf("/@") !== -1 || rawUrl.indexOf("@") === 0 || rawUrl.indexOf("/channel/") !== -1)));
     var countBefore = (videosData || []).filter(function(v) { return v && v.channel === chName; }).length;
 
     var tempSavedBans = null;
@@ -4011,6 +4047,15 @@
   window.adminAutoFetchYouTubeInfo = async function() {
     var urlInp = document.getElementById("adminYtUrlInput");
     var raw = (urlInp ? urlInp.value : "").trim();
+    var isMon = (typeof window.isMonitorOnlyUser === "function" && window.isMonitorOnlyUser());
+    if (isMon) {
+      if (typeof window.isMonitorUrlBlocked === "function" && window.isMonitorUrlBlocked(raw)) {
+        alert("Monitors can add individual videos/Shorts only. Full channel imports are Admin-only.");
+        return;
+      }
+      if (prevAutoFetch100) await prevAutoFetch100.apply(this, arguments);
+      return;
+    }
     var base = raw.replace(/\/(videos|shorts|featured|streams|playlists)?\/?$/, "");
     if (base && (base.indexOf("/@") !== -1 || base.indexOf("/channel/") !== -1)) {
       try {
@@ -4036,6 +4081,14 @@
 
   var prevAddGlobal100 = window.adminAddGlobalVideo;
   window.adminAddGlobalVideo = async function() {
+    if (typeof window.isMonitorOnlyUser === "function" && window.isMonitorOnlyUser()) {
+      var urlInp = document.getElementById("adminYtUrlInput");
+      var raw = (urlInp ? urlInp.value : "").trim();
+      if (typeof window.isMonitorUrlBlocked === "function" && window.isMonitorUrlBlocked(raw)) {
+        alert("Monitors can add individual videos/Shorts only. Full channel imports are Admin-only.");
+        return;
+      }
+    }
     if (prevAddGlobal100) await prevAddGlobal100.apply(this, arguments);
     setTimeout(function() {
       var chg = false;
@@ -4411,6 +4464,11 @@
     var pane = document.createElement("div");
     pane.id = "admPane_analytics"; pane.className = "adm-tab-pane hidden space-y-5";
     rightArea.appendChild(pane);
+    if (typeof window.isMonitorOnlyUser === "function" && window.isMonitorOnlyUser()) {
+      btn.classList.add("hidden");
+      btn.style.setProperty("display", "none", "important");
+      pane.classList.add("hidden");
+    }
   }
 
   window.selectAnalyticsDaysFilter = function(days) { window.activeAnalyticsDays = days; window.renderAdminAnalyticsDashboard(); };
@@ -4486,6 +4544,12 @@
   window.openAdminModal = function() {
     if (prevAdm101) prevAdm101.apply(this, arguments);
     injectAnalyticsTabUI();
+    if (typeof window.isMonitorOnlyUser === "function" && window.isMonitorOnlyUser()) {
+      if (typeof window.applyMonitorConsoleRestrictions === "function") {
+        window.applyMonitorConsoleRestrictions(false);
+      }
+      return;
+    }
     window.renderAdminAnalyticsDashboard();
   };
   setTimeout(injectAnalyticsTabUI, 900);
@@ -4557,25 +4621,94 @@
     return u && u.channel && !SKIP_CH.has(u.channel);
   });
   window.qaafRejectedUpdateYtIds = JSON.parse(localStorage.getItem("qaaf_rejected_update_ytids_v1") || "[]");
+  window.qaafApprovedUpdateYtIds = JSON.parse(localStorage.getItem("qaaf_approved_update_ytids_v1") || "[]");
   var isScanningChNow = false;
 
-  function saveUpdatesQueueAndRefreshUI() {
+  function filterChannelUpdatesQueueList(rawList) {
+    var rejSet = new Set((window.qaafRejectedUpdateYtIds || []).map(String));
+    var appSet = new Set((window.qaafApprovedUpdateYtIds || []).map(String));
+    var blkSet = new Set((typeof blockedVideoIds !== "undefined" ? blockedVideoIds : []).map(String));
+    var vidYtSet = new Set((typeof videosData !== "undefined" && Array.isArray(videosData) ? videosData : []).map(function(v) { return v && v.ytId; }).filter(Boolean).map(String));
+    var seen = {};
+    var out = [];
+    (rawList || []).forEach(function(u) {
+      if (!u || !u.ytId || !u.channel || SKIP_CH.has(u.channel)) return;
+      var k = String(u.ytId);
+      if (rejSet.has(k) || appSet.has(k) || blkSet.has(k) || vidYtSet.has(k) || seen[k]) return;
+      seen[k] = true;
+      out.push(u);
+    });
+    return out;
+  }
+
+  function persistUpdatesQueueLocal() {
     try {
       localStorage.setItem("qaaf_channel_updates_queue_v1", JSON.stringify(window.qaafChannelUpdatesQueue));
-      localStorage.setItem("qaaf_rejected_update_ytids_v1", JSON.stringify(window.qaafRejectedUpdateYtIds));
+      localStorage.setItem("qaaf_rejected_update_ytids_v1", JSON.stringify(window.qaafRejectedUpdateYtIds.slice(-500)));
+      localStorage.setItem("qaaf_approved_update_ytids_v1", JSON.stringify(window.qaafApprovedUpdateYtIds.slice(-500)));
     } catch (e) {}
+  }
+
+  async function saveUpdatesQueueAndRefreshUI() {
+    window.qaafChannelUpdatesQueue = filterChannelUpdatesQueueList(window.qaafChannelUpdatesQueue);
+    persistUpdatesQueueLocal();
+    if (typeof window.updateAllModerationBadges === "function") window.updateAllModerationBadges();
+    window.renderAdminDailyChannelUpdatesBox();
+
+    try {
+      var getRes = await fetch(FB_BASE + "/qaaf_channel_updates_queue.json?t=" + Date.now(), { cache: "no-store" });
+      if (getRes.ok) {
+        var cloudData = await getRes.json();
+        if (cloudData && typeof cloudData === "object") {
+          (Array.isArray(cloudData.rejectedIds) ? cloudData.rejectedIds : []).forEach(function(id) {
+            if (id && window.qaafRejectedUpdateYtIds.indexOf(id) === -1) window.qaafRejectedUpdateYtIds.push(id);
+          });
+          (Array.isArray(cloudData.approvedIds) ? cloudData.approvedIds : []).forEach(function(id) {
+            if (id && window.qaafApprovedUpdateYtIds.indexOf(id) === -1) window.qaafApprovedUpdateYtIds.push(id);
+          });
+          var cloudQ = Array.isArray(cloudData.queue) ? cloudData.queue : [];
+          window.qaafChannelUpdatesQueue = filterChannelUpdatesQueueList((window.qaafChannelUpdatesQueue || []).concat(cloudQ));
+          persistUpdatesQueueLocal();
+          if (typeof window.updateAllModerationBadges === "function") window.updateAllModerationBadges();
+          window.renderAdminDailyChannelUpdatesBox();
+        }
+      }
+    } catch (e) {}
+
     fetch(FB_BASE + "/qaaf_channel_updates_queue.json", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ queue: window.qaafChannelUpdatesQueue, rejectedIds: window.qaafRejectedUpdateYtIds, updatedAt: Date.now() })
+      body: JSON.stringify({
+        queue: window.qaafChannelUpdatesQueue,
+        rejectedIds: window.qaafRejectedUpdateYtIds.slice(-500),
+        approvedIds: window.qaafApprovedUpdateYtIds.slice(-500),
+        qaafSecurityToken: "QAAF_PROTECTED_TOKEN_786_99_MAKKAH",
+        updatedAt: Date.now()
+      })
     }).catch(function() {});
-    var qCount = (window.qaafChannelUpdatesQueue || []).length;
-    var fCount = (typeof flaggedVideosQueue !== "undefined" && Array.isArray(flaggedVideosQueue)) ? flaggedVideosQueue.length : 0;
-    var rCount = (window.parentRequestsQueue && Array.isArray(window.parentRequestsQueue)) ? window.parentRequestsQueue.length : 0;
-    var hdrBadge = document.getElementById("adminFlagCountBadge");
-    if (hdrBadge) hdrBadge.innerText = fCount + rCount + qCount;
-    window.renderAdminDailyChannelUpdatesBox();
   }
+
+  window.pullChannelUpdatesFromCloud = async function(silent) {
+    try {
+      var r = await fetch(FB_BASE + "/qaaf_channel_updates_queue.json?t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) return;
+      var d = await r.json();
+      if (d && typeof d === "object") {
+        (Array.isArray(d.rejectedIds) ? d.rejectedIds : []).forEach(function(id) {
+          if (id && window.qaafRejectedUpdateYtIds.indexOf(id) === -1) window.qaafRejectedUpdateYtIds.push(id);
+        });
+        (Array.isArray(d.approvedIds) ? d.approvedIds : []).forEach(function(id) {
+          if (id && window.qaafApprovedUpdateYtIds.indexOf(id) === -1) window.qaafApprovedUpdateYtIds.push(id);
+        });
+        var isFullDoc = (d.updatedAt !== undefined || d.rejectedIds !== undefined || d.approvedIds !== undefined || d.qaafSecurityToken !== undefined);
+        var incomingQ = Array.isArray(d.queue) ? d.queue : (isFullDoc ? [] : window.qaafChannelUpdatesQueue);
+        window.qaafChannelUpdatesQueue = filterChannelUpdatesQueueList(incomingQ);
+        persistUpdatesQueueLocal();
+        window.renderAdminDailyChannelUpdatesBox();
+        if (typeof window.updateAllModerationBadges === "function") window.updateAllModerationBadges();
+      }
+    } catch (e) {}
+  };
 
   window.scanApprovedChannelsForNewVideos = async function(isManual) {
     if (isScanningChNow) return;
@@ -4598,7 +4731,7 @@
     var approvedList = Array.from(approvedSet).filter(function(c) { return c && !SKIP_CH.has(c); });
     var chUrlCache = JSON.parse(localStorage.getItem("qaaf_channel_urls_map_v1") || "{}");
     var existingYtIds = new Set((videosData || []).map(function(v) { return v && v.ytId; }).filter(Boolean));
-    var blockedSet = new Set((typeof blockedVideoIds !== "undefined" ? blockedVideoIds : []).concat(window.qaafRejectedUpdateYtIds || []));
+    var blockedSet = new Set((typeof blockedVideoIds !== "undefined" ? blockedVideoIds : []).concat(window.qaafRejectedUpdateYtIds || []).concat(window.qaafApprovedUpdateYtIds || []));
     var queuedSet = new Set((window.qaafChannelUpdatesQueue || []).map(function(u) { return u && u.ytId; }).filter(Boolean));
     var newlyFound = 0;
 
@@ -4677,6 +4810,7 @@
   window.adminApproveChannelUpdateVideo = function(ytId) {
     var item = (window.qaafChannelUpdatesQueue || []).find(function(x) { return x && x.ytId === ytId; });
     if (!item) return;
+    if (window.qaafApprovedUpdateYtIds.indexOf(ytId) === -1) window.qaafApprovedUpdateYtIds.push(ytId);
     if (!videosData.some(function(v) { return v && v.ytId === item.ytId; })) {
       videosData.unshift({
         id: "v_" + item.ytId, ytId: item.ytId, title: item.title, channel: item.channel,
@@ -4688,6 +4822,7 @@
     }
     window.qaafChannelUpdatesQueue = (window.qaafChannelUpdatesQueue || []).filter(function(x) { return x && x.ytId !== ytId; });
     saveUpdatesQueueAndRefreshUI();
+    if (typeof window.renderAdminActiveVideosCatalog === "function") window.renderAdminActiveVideosCatalog();
     if (typeof window.renderVideosNow === "function") window.renderVideosNow();
     if (window.qaafCloudSync) window.qaafCloudSync.pushState("Approved New Channel Video: " + item.title);
   };
@@ -4707,6 +4842,9 @@
     var list = (window.qaafChannelUpdatesQueue || []).slice();
     if (!list.length) return;
     list.forEach(function(item) {
+      if (item && item.ytId && window.qaafApprovedUpdateYtIds.indexOf(item.ytId) === -1) {
+        window.qaafApprovedUpdateYtIds.push(item.ytId);
+      }
       if (!videosData.some(function(v) { return v && v.ytId === item.ytId; })) {
         videosData.unshift({
           id: "v_" + item.ytId, ytId: item.ytId, title: item.title, channel: item.channel,
@@ -4719,6 +4857,7 @@
     localStorage.setItem("qaaf_videos_data", JSON.stringify(videosData));
     window.qaafChannelUpdatesQueue = [];
     saveUpdatesQueueAndRefreshUI();
+    if (typeof window.renderAdminActiveVideosCatalog === "function") window.renderAdminActiveVideosCatalog();
     if (typeof window.renderVideosNow === "function") window.renderVideosNow();
     if (window.qaafCloudSync) window.qaafCloudSync.pushState("Approved All New Channel Videos");
   };
@@ -4780,15 +4919,7 @@
     window.renderAdminDailyChannelUpdatesBox();
   };
 
-  fetch(FB_BASE + "/qaaf_channel_updates_queue.json?t=" + Date.now()).then(function(r) { return r.ok ? r.json() : null; }).then(function(d) {
-    if (d && typeof d === "object") {
-      if (Array.isArray(d.queue)) window.qaafChannelUpdatesQueue = d.queue.filter(function(u) { return u && u.channel && !SKIP_CH.has(u.channel); });
-      if (Array.isArray(d.rejectedIds)) window.qaafRejectedUpdateYtIds = d.rejectedIds;
-      localStorage.setItem("qaaf_channel_updates_queue_v1", JSON.stringify(window.qaafChannelUpdatesQueue));
-      localStorage.setItem("qaaf_rejected_update_ytids_v1", JSON.stringify(window.qaafRejectedUpdateYtIds));
-      window.renderAdminDailyChannelUpdatesBox();
-    }
-  }).catch(function() {});
+  window.pullChannelUpdatesFromCloud(true);
 
   setTimeout(function() {
     window.renderAdminDailyChannelUpdatesBox();

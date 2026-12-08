@@ -1190,6 +1190,15 @@
     const raw = (urlInput ? urlInput.value : '').trim();
     pendingChannelFetchedVideos = [];
 
+    if (window.isMonitorOnlyUser && window.isMonitorOnlyUser()) {
+      if (window.isMonitorUrlBlocked && window.isMonitorUrlBlocked(raw)) {
+        alert('Monitors can add individual videos/Shorts only. Full channel imports are Admin-only.');
+        return;
+      }
+      if (prevAutoFetch) return prevAutoFetch();
+      return;
+    }
+
     const isChannelUrl = raw.includes('/@') || raw.startsWith('@') || raw.includes('/channel/') || raw.includes('/c/');
     if (!isChannelUrl) {
       if (prevAutoFetch) return prevAutoFetch();
@@ -1258,6 +1267,9 @@
 
   const prevAddVideo = window.adminAddGlobalVideo;
   window.adminAddGlobalVideo = function() {
+    if (window.isMonitorOnlyUser && window.isMonitorOnlyUser()) {
+      pendingChannelFetchedVideos = [];
+    }
     if (pendingChannelFetchedVideos.length > 0) {
       const lang = document.getElementById('adminVideoLang').value;
       const cat = document.getElementById('adminVideoCat').value;
@@ -1304,6 +1316,10 @@
   // Master function to Ban & Remove an entire channel and all its videos
   window.adminBanAndRemoveChannel = function(channelName, event) {
     if (event) event.stopPropagation();
+    if (window.isMonitorOnlyUser && window.isMonitorOnlyUser()) {
+      alert('🔒 Access Denied: Only Admin can ban entire channels.');
+      return;
+    }
     if (!channelName) return;
     const count = videosData.filter(v => v.channel === channelName).length;
     if (!confirm(`⛔ Ban & Remove Entire Channel?\n\nChannel: "${channelName}"\nThis will immediately remove all ${count} video(s) of this channel and block it.`)) return;
@@ -1919,6 +1935,16 @@
     const raw = (urlInput ? urlInput.value : '').trim();
     fetchedChannelPack = [];
 
+    const isMon = !!(window.isMonitorOnlyUser && window.isMonitorOnlyUser());
+    if (isMon) {
+      if (window.isMonitorUrlBlocked && window.isMonitorUrlBlocked(raw)) {
+        alert('Monitors can add individual videos/Shorts only. Full channel imports are Admin-only.');
+        return;
+      }
+      if (origSingleFetch) return origSingleFetch();
+      return;
+    }
+
     // Check if it's a playlist URL
     const plMatch = raw.match(/list=([a-zA-Z0-9_-]+)/);
     const isPlaylistUrl = Boolean(plMatch && (raw.includes('playlist') || !raw.includes('/@')));
@@ -2202,6 +2228,9 @@
 
   const origPushLive = window.adminAddGlobalVideo;
   window.adminAddGlobalVideo = function() {
+    if (window.isMonitorOnlyUser && window.isMonitorOnlyUser()) {
+      fetchedChannelPack = [];
+    }
     if (fetchedChannelPack.length > 0) {
       const lang = document.getElementById('adminVideoLang').value;
       const cat = document.getElementById('adminVideoCat').value;
@@ -2249,40 +2278,11 @@
 
       localStorage.setItem('qaaf_videos_data', JSON.stringify(videosData));
       renderVideos();
-      
-      
-      // AUTO 1-CLICK INSTANT PUSH TO FIREBASE CLOUD (NO MANUAL CLOUD TAB CLICK REQUIRED!)
-      const fbEndpoint = "https://qaaftube-6f251-default-rtdb.firebaseio.com/qaaf_global_state.json";
-      const cloudPayload = {
-        videosData: videosData || [],
-        verifiedChannelsList: window.verifiedChannelsList || [],
-        bannedChannels: bannedChannels || [],
-        blockedVideoIds: blockedVideoIds || [],
-        regionalPromos: regionalPromos || {},
-        isPromoBarEnabled: isPromoBarEnabled !== false,
-        parentRequestsQueue: window.parentRequestsQueue || [],
-        registeredUsersJson: JSON.stringify(window.registeredUsersMap || {}),
-        channelPlaylistsJson: JSON.stringify(window.qaafRealChannelPlaylistsMap || {}),
-        playlistVideosCacheJson: JSON.stringify(window.qaafPlaylistVideosCache || {}),
-        qaafSecurityToken: "QAAF_PROTECTED_TOKEN_786_99_MAKKAH",
-        updatedAt: Date.now()
-      };
-      
-      fetch(fbEndpoint, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(cloudPayload)
-      }).then(res => {
-        if (res.ok) {
-          localStorage.setItem("qaaf_cloud_last_synced", new Date().toLocaleTimeString());
-          localStorage.setItem("qaaf_cloud_last_sync_ts", Date.now().toString());
-          localStorage.setItem("qaaf_cloud_updated_at", cloudPayload.updatedAt.toString());
-          if (window.qaafCloudSync) window.qaafCloudSync.updateStatusBadge("connected");
-          showSyncToast(`☁️ لائیو کلاؤڈ پر منتقل ہو گیا! (${count} ویڈیوز اور چینل تمام ڈیوائسز پر لائیو ہو گئے)`);
-        }
-      }).catch(err => {
-        console.warn("Cloud sync error on Push Live:", err);
-      });
+      if (typeof window.renderAdminActiveVideosCatalog === 'function') window.renderAdminActiveVideosCatalog();
+
+      if (window.qaafCloudSync && typeof window.qaafCloudSync.pushState === 'function') {
+        window.qaafCloudSync.pushState('Imported Full Channel (' + count + ' videos): ' + targetChannelName);
+      }
 
       showSyncToast(`🎉 ${count} ویڈیوز کامیابی سے شامل ہو گئیں اور کلاؤڈ پر لائیو ہو گئیں!`);
       return;
