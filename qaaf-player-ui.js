@@ -4836,37 +4836,56 @@
   // =========================================================================
   var fastRenderTimer = null;
 
-  // Shared search matcher supporting normal tokens and space-insensitive matching (e.g. "islamfort" -> "Islam Fort")
-  window.qaafMatchesSearchQuery = function(v, rawQuery) {
-    if (!v) return false;
-    var q = String(rawQuery || "").trim().toLowerCase();
-    if (!q) return true;
-    var qCompact = q.replace(/\s+/g, "");
-    var tokens = q.split(/\s+/).filter(Boolean);
-    var titleStr = String(v.title || "").toLowerCase();
-    var channelStr = String(v.channel || "").toLowerCase();
-    var categoryStr = String(v.category || "").toLowerCase();
-    var langStr = String(v.lang || "").toLowerCase();
-    var hay = titleStr + " " + channelStr + " " + categoryStr + " " + langStr;
-    var hayCompact = (titleStr + channelStr + categoryStr + langStr).replace(/\s+/g, "");
+  function escapeQaafSearchHtml(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
 
-    if (qCompact && (
-      hayCompact.indexOf(qCompact) !== -1 ||
-      titleStr.replace(/\s+/g, "").indexOf(qCompact) !== -1 ||
-      channelStr.replace(/\s+/g, "").indexOf(qCompact) !== -1 ||
-      categoryStr.replace(/\s+/g, "").indexOf(qCompact) !== -1
-    )) {
-      return true;
+  function getQaafSearchSortViews(v) {
+    if (!v) return 0;
+    if (typeof window.getQaafRealViewCount === "function") {
+      return Number(window.getQaafRealViewCount(v)) || 0;
     }
+    return Number(v.realViews || v.views || 0) || 0;
+  }
 
-    for (var t = 0; t < tokens.length; t++) {
-      var tok = tokens[t];
-      if (hay.indexOf(tok) === -1 && hayCompact.indexOf(tok) === -1) {
-        return false;
+  function getQaafFallbackBannerHtml(rawQueryText) {
+    var uiLang = String(window.currentAppUILang || (typeof currentAppUILang !== "undefined" ? currentAppUILang : "") || "en").toLowerCase().slice(0, 2);
+    var safeQ = escapeQaafSearchHtml(rawQueryText);
+    var msgMap = {
+      en: 'Showing closest related videos for "<strong class="text-emerald-300">' + safeQ + '</strong>"',
+      ur: 'ملتے جلتے محفوظ نتائج دکھائے جا رہے ہیں — "<strong class="text-emerald-300" dir="auto">' + safeQ + '</strong>"',
+      ar: 'عرض أقرب النتائج المتاحة لـ "<strong class="text-emerald-300" dir="auto">' + safeQ + '</strong>"',
+      hi: '"<strong class="text-emerald-300">' + safeQ + '</strong>" के लिए सबसे मिलते-जुलते सुरक्षित वीडियो दिखाए जा रहे हैं',
+      bn: '"<strong class="text-emerald-300">' + safeQ + '</strong>"-এর জন্য নিকটতম নিরাপদ ভিডিও দেখানো হচ্ছে',
+      tr: '"<strong class="text-emerald-300">' + safeQ + '</strong>" için en yakın ilgili videolar gösteriliyor',
+      ms: 'Memaparkan video berkaitan paling hampir untuk "<strong class="text-emerald-300">' + safeQ + '</strong>"',
+      id: 'Menampilkan video terkait terdekat untuk "<strong class="text-emerald-300">' + safeQ + '</strong>"',
+      fr: 'Affichage des vidéos associées les plus proches pour « <strong class="text-emerald-300">' + safeQ + '</strong> »',
+      ru: 'Показаны наиболее похожие безопасные видео для «<strong class="text-emerald-300">' + safeQ + '</strong>»'
+    };
+    var textHtml = msgMap[uiLang] || msgMap.en;
+    var fontCls = uiLang === "ur" ? "font-urdu" : (uiLang === "ar" ? "font-arabic" : "");
+    return { textHtml: textHtml, fontCls: fontCls, isRtl: (uiLang === "ur" || uiLang === "ar") };
+  }
+
+  // Shared search matcher delegating to the phonetic + fuzzy scorer in qaaf-data.js
+  if (typeof window.qaafMatchesSearchQuery !== "function") {
+    window.qaafMatchesSearchQuery = function(v, rawQuery) {
+      if (!v) return false;
+      var q = String(rawQuery || "").trim();
+      if (!q) return true;
+      if (typeof window.qaafScoreSearchMatch === "function") {
+        return window.qaafScoreSearchMatch(v, q) >= 45;
       }
-    }
-    return tokens.length > 0;
-  };
+      var ql = q.toLowerCase();
+      var hay = (String(v.title || "") + " " + String(v.channel || "") + " " + String(v.category || "") + " " + String(v.lang || "")).toLowerCase();
+      return hay.indexOf(ql) !== -1;
+    };
+  }
 
   function executeFastUnifiedRender() {
     var grid = document.getElementById("videoGrid");
@@ -4898,12 +4917,13 @@
       allowedOrderIds = getActiveHistory() || [];
     }
 
-    var rawSearch = (window.qaafActiveSearchQuery || "").trim().toLowerCase();
-    var searchTokens = rawSearch ? rawSearch.split(/\s+/).filter(Boolean) : [];
+    var rawSearchDisplay = (window.qaafActiveSearchQuery || "").trim();
+    var rawSearch = rawSearchDisplay.toLowerCase();
     var selCh = window.qaafSelectedChannel || "ALL";
 
     var sourceList = videosData || [];
     var allFiltered = [];
+    var isFallbackSearch = false;
 
     if (!rawSearch && allowedOrderIds !== null) {
       var byIdMap = new Map();
@@ -4917,6 +4937,69 @@
           allFiltered.push(vf);
         }
       }
+    } else if (rawSearch) {
+      var prefLangSearch = String(window.preferredContentLang || preferredContentLang || "en").toLowerCase();
+      var scorerFn = typeof window.qaafScoreSearchMatch === "function" ? window.qaafScoreSearchMatch : null;
+      var safePool = [];
+      var strongMatches = [];
+
+      for (var ks = 0; ks < sourceList.length; ks++) {
+        var vs = sourceList[ks];
+        if (!vs || !vs.ytId) continue;
+        if (blockedSet.has(vs.id) || blockedSet.has(vs.ytId)) continue;
+        if (bannedSet.has(vs.channel)) continue;
+        // KIDS MODE SAFETY: never allow family_only (!kidsSafe) videos into search or fallback pool
+        if (isKidsLocked && !vs.kidsSafe) continue;
+
+        var sc = scorerFn ? scorerFn(vs, rawSearchDisplay) : (window.qaafMatchesSearchQuery(vs, rawSearch) ? 100 : 0);
+        var entry = { video: vs, score: sc };
+        safePool.push(entry);
+        if (sc >= 45) strongMatches.push(entry);
+      }
+
+      var compareSearchEntries = function(a, b) {
+        if (b.score !== a.score) return b.score - a.score;
+        var la = String((a.video && a.video.lang) || "global").toLowerCase();
+        var lb = String((b.video && b.video.lang) || "global").toLowerCase();
+        var sa = (la === prefLangSearch) ? 0 : ((la === "global" || (a.video && a.video.universalQuran)) ? 1 : 2);
+        var sb = (lb === prefLangSearch) ? 0 : ((lb === "global" || (b.video && b.video.universalQuran)) ? 1 : 2);
+        if (sa !== sb) return sa - sb;
+        var va = getQaafSearchSortViews(a.video);
+        var vb = getQaafSearchSortViews(b.video);
+        if (vb !== va) return vb - va;
+        return (typeof getModePriorityScore === "function") ? (getModePriorityScore(b.video) - getModePriorityScore(a.video)) : 0;
+      };
+
+      if (strongMatches.length > 0) {
+        strongMatches.sort(compareSearchEntries);
+        for (var sm = 0; sm < strongMatches.length; sm++) {
+          allFiltered.push(strongMatches[sm].video);
+        }
+      } else if (safePool.length > 0) {
+        isFallbackSearch = true;
+        var above15 = safePool.filter(function(item) { return item.score >= 15; });
+        var fbList;
+        if (above15.length > 0) {
+          above15.sort(compareSearchEntries);
+          fbList = above15.slice(0, 8);
+        } else {
+          safePool.sort(function(a, b) {
+            var la = String((a.video && a.video.lang) || "global").toLowerCase();
+            var lb = String((b.video && b.video.lang) || "global").toLowerCase();
+            var sa = (la === prefLangSearch) ? 0 : ((la === "global" || (a.video && a.video.universalQuran)) ? 1 : 2);
+            var sb = (lb === prefLangSearch) ? 0 : ((lb === "global" || (b.video && b.video.universalQuran)) ? 1 : 2);
+            if (sa !== sb) return sa - sb;
+            var va = getQaafSearchSortViews(a.video);
+            var vb = getQaafSearchSortViews(b.video);
+            if (vb !== va) return vb - va;
+            return (b.video.createdAt || 0) - (a.video.createdAt || 0);
+          });
+          fbList = safePool.slice(0, 8);
+        }
+        for (var fb = 0; fb < fbList.length; fb++) {
+          allFiltered.push(fbList[fb].video);
+        }
+      }
     } else {
       for (var k = 0; k < sourceList.length; k++) {
         var v = sourceList[k];
@@ -4925,20 +5008,16 @@
         if (bannedSet.has(v.channel)) continue;
         if (isKidsLocked && !v.kidsSafe) continue;
 
-        if (!rawSearch) {
-          if (selCh !== "ALL" && v.channel !== selCh) continue;
-          if (currentCategory !== "all") {
-            if (currentCategory === "kids_tarbiyah") {
-              if (v.category !== "kids_tarbiyah" && v.category !== "stories") continue;
-            } else if (v.category !== currentCategory) {
-              continue;
-            }
+        if (selCh !== "ALL" && v.channel !== selCh) continue;
+        if (currentCategory !== "all") {
+          if (currentCategory === "kids_tarbiyah") {
+            if (v.category !== "kids_tarbiyah" && v.category !== "stories") continue;
+          } else if (v.category !== currentCategory) {
+            continue;
           }
-          if (strictLanguageOnly && v.lang !== preferredContentLang && v.lang !== "global" && !v.universalQuran) continue;
-          if (currentSortFilter === "favorites" && !favSet.has(v.id)) continue;
-        } else {
-          if (!window.qaafMatchesSearchQuery(v, rawSearch)) continue;
         }
+        if (strictLanguageOnly && v.lang !== preferredContentLang && v.lang !== "global" && !v.universalQuran) continue;
+        if (currentSortFilter === "favorites" && !favSet.has(v.id)) continue;
         allFiltered.push(v);
       }
 
@@ -5089,6 +5168,34 @@
       shortsShelf.classList.add("hidden");
     }
 
+    // 1.5. Smart Closest-Match Search Banner above grid/shorts
+    var statusBanner = document.getElementById("qaafSearchStatusBanner");
+    if (rawSearch && isFallbackSearch && allFiltered.length > 0) {
+      if (!document.getElementById("qaafSearchBannerCss")) {
+        var bCss = document.createElement("style");
+        bCss.id = "qaafSearchBannerCss";
+        bCss.textContent = [
+          "body.qaaf-light-mode #qaafSearchStatusBanner { background: #ecfdf5 !important; border-color: #6ee7b7 !important; color: #0f172a !important; }",
+          "body.qaaf-light-mode #qaafSearchStatusBanner strong { color: #164e3a !important; }"
+        ].join("\n");
+        document.head.appendChild(bCss);
+      }
+      if (!statusBanner) {
+        statusBanner = document.createElement("div");
+        statusBanner.id = "qaafSearchStatusBanner";
+        grid.parentNode.insertBefore(statusBanner, shortsShelf || grid);
+      }
+      var fbBanner = getQaafFallbackBannerHtml(rawSearchDisplay);
+      statusBanner.dir = fbBanner.isRtl ? "rtl" : "ltr";
+      statusBanner.className = "mb-4 px-4 py-2.5 rounded-2xl bg-[#111c19] border border-emerald-500/35 text-xs sm:text-sm text-slate-200 flex items-center justify-between gap-3 shadow-sm " + fbBanner.fontCls;
+      statusBanner.innerHTML =
+        '<div class="flex items-center gap-2 min-w-0"><span class="text-emerald-400 shrink-0">🔍</span><span class="truncate">' + fbBanner.textHtml + '</span></div>' +
+        '<button type="button" onclick="if(window.clearQaafHeaderSearchNow){window.clearQaafHeaderSearchNow();}else if(window.qaafClearSearchNow){window.qaafClearSearchNow();}" class="shrink-0 bg-[#164e3a] hover:bg-emerald-700 text-white px-3 py-1 rounded-xl text-[11px] font-bold cursor-pointer transition">✕</button>';
+      statusBanner.classList.remove("hidden");
+    } else if (statusBanner) {
+      statusBanner.classList.add("hidden");
+    }
+
     // 2. Render Regular Videos (Batched 24 at a time via DocumentFragment)
     window.qaafActiveRegularVideos = regularVideos;
     var limit = window.qaafGridPageLimit || 24;
@@ -5096,7 +5203,7 @@
     var catKey = (typeof currentCategory !== "undefined" && currentCategory) ? currentCategory : "all";
     var sortKey = (typeof currentSortFilter !== "undefined" && currentSortFilter) ? currentSortFilter : "default";
     var strictKey = (typeof strictLanguageOnly !== "undefined" && strictLanguageOnly) ? 1 : 0;
-    var renderKey = displayed.map(function(v) { return v.id; }).join(",") + "|" + favSet.size + "|" + plVidSet.size + "|" + (window.qaafSelectedChannel || "ALL") + "|" + (isKidsLocked ? 1 : 0) + "|q:" + rawSearch + "|cat:" + catKey + "|sort:" + sortKey + "|sl:" + strictKey + "|sh:" + shortVideos.length;
+    var renderKey = displayed.map(function(v) { return v.id; }).join(",") + "|" + favSet.size + "|" + plVidSet.size + "|" + (window.qaafSelectedChannel || "ALL") + "|" + (isKidsLocked ? 1 : 0) + "|q:" + rawSearch + "|fb:" + (isFallbackSearch ? 1 : 0) + "|cat:" + catKey + "|sort:" + sortKey + "|sl:" + strictKey + "|sh:" + shortVideos.length;
     var searchChanged = (grid.dataset.qaafLastSearch || "") !== rawSearch;
 
     if (regularVideos.length === 0 && shortVideos.length === 0) {
@@ -5815,62 +5922,108 @@
       return;
     }
 
-    var qLower = q.toLowerCase();
-    var qCompact = qLower.replace(/\s+/g, "");
     var blockedSet = new Set(blockedVideoIds || []);
     var bannedSet = new Set(bannedChannels || []);
+    var prefLangDrop = String(window.preferredContentLang || preferredContentLang || "en").toLowerCase();
+    var vidScorer = typeof window.qaafScoreSearchMatch === "function" ? window.qaafScoreSearchMatch : null;
+    var txtScorer = typeof window.qaafScoreTextMatch === "function" ? window.qaafScoreTextMatch : null;
 
-    var matchedVids = [];
-    var matchedChSet = new Set();
+    var chScoreMap = new Map();
+    var safeScoredVids = [];
+    var strongVids = [];
 
     var list = videosData || [];
     for (var i = 0; i < list.length; i++) {
       var v = list[i];
-      if (!v || blockedSet.has(v.id) || bannedSet.has(v.channel)) continue;
+      if (!v || !v.ytId || blockedSet.has(v.id) || blockedSet.has(v.ytId) || bannedSet.has(v.channel)) continue;
+      // KIDS MODE SAFETY: strictly filter out non-kidsSafe videos
       if (isKidsLocked && !v.kidsSafe) continue;
 
-      var chLow = (v.channel || "").toLowerCase();
-      var chCompact = chLow.replace(/\s+/g, "");
-      if (chLow.indexOf(qLower) !== -1 || (qCompact && chCompact.indexOf(qCompact) !== -1)) {
-        matchedChSet.add(v.channel);
+      if (v.channel) {
+        var chSc = txtScorer ? txtScorer(v.channel, q) : (v.channel.toLowerCase().indexOf(q.toLowerCase()) !== -1 ? 100 : 0);
+        if (chSc >= 60 && chSc > (chScoreMap.get(v.channel) || 0)) {
+          chScoreMap.set(v.channel, chSc);
+        }
       }
 
-      if (window.qaafMatchesSearchQuery(v, q) && matchedVids.length < 8) {
-        matchedVids.push(v);
+      var vSc = vidScorer ? vidScorer(v, q) : (window.qaafMatchesSearchQuery(v, q) ? 100 : 0);
+      var itemObj = { video: v, score: vSc };
+      safeScoredVids.push(itemObj);
+      if (vSc >= 45) strongVids.push(itemObj);
+    }
+
+    var matchedChObjs = [];
+    chScoreMap.forEach(function(sc, chName) {
+      matchedChObjs.push({ channel: chName, score: sc });
+    });
+    matchedChObjs.sort(function(a, b) { return b.score - a.score; });
+    var matchedChs = matchedChObjs.slice(0, 5);
+
+    var sortDropVids = function(a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      var la = String((a.video && a.video.lang) || "global").toLowerCase();
+      var lb = String((b.video && b.video.lang) || "global").toLowerCase();
+      var sa = (la === prefLangDrop) ? 0 : ((la === "global" || (a.video && a.video.universalQuran)) ? 1 : 2);
+      var sb = (lb === prefLangDrop) ? 0 : ((lb === "global" || (b.video && b.video.universalQuran)) ? 1 : 2);
+      if (sa !== sb) return sa - sb;
+      return getQaafSearchSortViews(b.video) - getQaafSearchSortViews(a.video);
+    };
+
+    var isDropFallback = false;
+    var matchedVids = [];
+    if (strongVids.length > 0) {
+      strongVids.sort(sortDropVids);
+      matchedVids = strongVids.slice(0, 8);
+    } else if (matchedChs.length === 0 && safeScoredVids.length > 0) {
+      isDropFallback = true;
+      var dropAbove15 = safeScoredVids.filter(function(x) { return x.score >= 15; });
+      if (dropAbove15.length > 0) {
+        dropAbove15.sort(sortDropVids);
+        matchedVids = dropAbove15.slice(0, 6);
+      } else {
+        safeScoredVids.sort(function(a, b) {
+          return getQaafSearchSortViews(b.video) - getQaafSearchSortViews(a.video);
+        });
+        matchedVids = safeScoredVids.slice(0, 6);
       }
     }
 
-    var matchedChs = Array.from(matchedChSet).slice(0, 5);
     var html = "";
 
     if (matchedChs.length > 0) {
       html += '<div class="px-3 py-1.5 bg-slate-900/95 text-[10px] font-extrabold text-emerald-400 uppercase tracking-wider">📺 Matching Channels (Tap to Open)</div>';
-      matchedChs.forEach(function(ch) {
-        var safeCh = ch.replace(/'/g, "\\'");
-        html += '<button type="button" onmousedown="selectChannelFromSearch(\'' + safeCh + '\')" onclick="selectChannelFromSearch(\'' + safeCh + '\')" class="w-full px-3.5 py-2.5 text-left hover:bg-emerald-950/60 flex items-center justify-between text-xs text-white border-b border-slate-800/80 cursor-pointer transition">' +
-          '<span class="font-bold flex items-center gap-2"><span>✅</span> <span>' + ch + '</span></span>' +
-          '<span class="text-[10px] bg-emerald-500 text-black px-2 py-0.5 rounded-full font-extrabold">Open Channel ➔</span>' +
+      matchedChs.forEach(function(chObj) {
+        var ch = chObj.channel;
+        var safeChAttr = ch.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        var safeChHtml = escapeQaafSearchHtml(ch);
+        html += '<button type="button" onmousedown="selectChannelFromSearch(\'' + safeChAttr + '\')" onclick="selectChannelFromSearch(\'' + safeChAttr + '\')" class="w-full px-3.5 py-2.5 text-left hover:bg-emerald-950/60 flex items-center justify-between text-xs text-white border-b border-slate-800/80 cursor-pointer transition">' +
+          '<span class="font-bold flex items-center gap-2 min-w-0"><span>✅</span> <span class="truncate">' + safeChHtml + '</span></span>' +
+          '<span class="flex items-center gap-1.5 shrink-0"><span class="text-[10px] text-emerald-300 font-bold">' + chObj.score + '%</span><span class="text-[10px] bg-emerald-500 text-black px-2 py-0.5 rounded-full font-extrabold">Open ➔</span></span>' +
         '</button>';
       });
     }
 
     if (matchedVids.length > 0) {
-      html += '<div class="px-3 py-1.5 bg-slate-900/95 text-[10px] font-extrabold text-amber-300 uppercase tracking-wider">🎬 Matching Videos (Tap to Play)</div>';
-      matchedVids.forEach(function(v) {
+      var vidsHdr = isDropFallback ? "🔍 Closest Related Videos (Tap to Play)" : "🎬 Matching Videos (Tap to Play)";
+      html += '<div class="px-3 py-1.5 bg-slate-900/95 text-[10px] font-extrabold text-amber-300 uppercase tracking-wider">' + vidsHdr + '</div>';
+      matchedVids.forEach(function(item) {
+        var v = item.video;
         var thumb = v.customThumb || ("https://i.ytimg.com/vi/" + v.ytId + "/mqdefault.jpg");
+        var pctBadge = !isDropFallback ? '<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 shrink-0">' + item.score + '%</span>' : '';
         html += '<button type="button" onmousedown="playVideoFromSearchDropdown(\'' + v.id + '\')" onclick="playVideoFromSearchDropdown(\'' + v.id + '\')" class="w-full px-3 py-2 text-left hover:bg-slate-800 flex items-center gap-2.5 border-b border-slate-800/80 cursor-pointer transition">' +
           '<img src="' + thumb + '" alt="" class="w-12 h-7 object-cover rounded border border-white/10 shrink-0" onerror="this.style.display=\'none\'" />' +
           '<div class="min-w-0 flex-1">' +
-            '<p class="text-xs font-bold text-white truncate">' + v.title + '</p>' +
-            '<p class="text-[10px] text-slate-400 truncate">✅ ' + v.channel + '</p>' +
+            '<p class="text-xs font-bold text-white truncate">' + escapeQaafSearchHtml(v.title) + '</p>' +
+            '<p class="text-[10px] text-slate-400 truncate">✅ ' + escapeQaafSearchHtml(v.channel) + '</p>' +
           '</div>' +
+          pctBadge +
           '<span class="bg-red-600 text-white px-2 py-0.5 rounded-lg text-[10px] font-extrabold shrink-0">▶ Play</span>' +
         '</button>';
       });
     }
 
     if (matchedChs.length === 0 && matchedVids.length === 0) {
-      var safeQ = q.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      var safeQ = escapeQaafSearchHtml(q);
       html = '<div class="p-4 text-center text-xs text-slate-400">No videos or channels matched "<strong>' + safeQ + '</strong>".</div>';
     }
 

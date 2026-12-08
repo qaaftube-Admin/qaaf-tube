@@ -2546,3 +2546,573 @@ const globalLanguagesList = [
     window.addEventListener('load', function() { setTimeout(fetchHisnAlMuslimFromGitHub, 500); });
     qaafCloudSync.init();
     runStartupSplash();
+
+    // =========================================================================
+    // QAAF TUBE ULTRA-FAST PHONETIC + FUZZY PERCENTAGE-RANKED SEARCH ENGINE
+    // =========================================================================
+    (function(root) {
+      if (!root) return;
+
+      var _videoCache = typeof WeakMap === "function" ? new WeakMap() : null;
+      var _textCache = new Map();
+      var _lastQueryRaw = null;
+      var _lastQueryObj = null;
+      var _dlPrev2 = new Int32Array(40);
+      var _dlPrev = new Int32Array(40);
+      var _dlCurr = new Int32Array(40);
+      var _diceSeen = new Int32Array(64);
+
+      function computeCharMask(str) {
+        var mask = 0;
+        for (var i = 0; i < str.length; i++) {
+          var c = str.charCodeAt(i);
+          if (c >= 97 && c <= 122) mask |= (1 << (c - 97));
+          else if (c >= 48 && c <= 57) mask |= (1 << 26);
+          else if (c > 127) mask |= (1 << 27);
+        }
+        return mask;
+      }
+
+      function popCount32(n) {
+        n = n - ((n >>> 1) & 0x55555555);
+        n = (n & 0x33333333) + ((n >>> 2) & 0x33333333);
+        return (((n + (n >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
+      }
+
+      function normalizePhonetic(str) {
+        if (str === null || str === undefined) return "";
+        var s = String(str).toLowerCase().trim();
+        if (!s) return "";
+        // Strip Arabic diacritics & tatweel, normalize Arabic/Urdu script variants
+        s = s
+          .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "")
+          .replace(/[أإآٱ]/g, "ا")
+          .replace(/ة/g, "ه")
+          .replace(/[ىی]/g, "ي")
+          .replace(/ک/g, "ك")
+          .replace(/[ہھ]/g, "ه")
+          // Remove apostrophes inside transliterated words (e.g. Qur'an -> Quran)
+          .replace(/['’`]/g, "")
+          // Replace remaining separators/punctuation with space
+          .replace(/[^a-z0-9\u0600-\u06ff\u0900-\u097f\u0980-\u09ff\u0400-\u04ff]+/g, " ")
+          // Collapse repeated vowels (aa->a, ee/ii->i, oo/uu->u) and doubled consonants
+          .replace(/a{2,}/g, "a")
+          .replace(/e{2,}/g, "i")
+          .replace(/i{2,}/g, "i")
+          .replace(/o{2,}/g, "u")
+          .replace(/u{2,}/g, "u")
+          .replace(/([a-z])\1+/g, "$1")
+          .replace(/\s+/g, " ")
+          .trim();
+        return s;
+      }
+
+      function phoneticKey(str) {
+        var s = normalizePhonetic(str);
+        if (!s) return "";
+        s = s
+          .replace(/ph/g, "f")
+          .replace(/qh|kh/g, "k")
+          .replace(/gh/g, "g")
+          .replace(/zh/g, "z")
+          .replace(/ck/g, "k")
+          .replace(/c(?=[aou])/g, "k")
+          .replace(/q/g, "k")
+          .replace(/w/g, "v")
+          .replace(/([a-z])\1+/g, "$1")
+          .trim();
+        return s;
+      }
+
+      function consonantSkeleton(word) {
+        if (!word || word.length < 3) return word || "";
+        if (!/^[a-z0-9]+$/.test(word)) return word;
+        return word.charAt(0) + word.slice(1).replace(/[aeiou]/g, "");
+      }
+
+      // Zero-allocation Bounded Optimal String Alignment (Damerau-Levenshtein)
+      function damerauLevenshtein(a, b) {
+        var al = a.length;
+        var bl = b.length;
+        if (a === b) return 0;
+        if (al === 0) return bl;
+        if (bl === 0) return al;
+        if (al > 36) al = 36;
+        if (bl > 36) bl = 36;
+        var prev2 = _dlPrev2;
+        var prev = _dlPrev;
+        var curr = _dlCurr;
+        var i, j, cost;
+        for (j = 0; j <= bl; j++) prev[j] = j;
+        for (i = 1; i <= al; i++) {
+          curr[0] = i;
+          var ca = a.charCodeAt(i - 1);
+          for (j = 1; j <= bl; j++) {
+            var cb = b.charCodeAt(j - 1);
+            cost = ca === cb ? 0 : 1;
+            var del = prev[j] + 1;
+            var ins = curr[j - 1] + 1;
+            var sub = prev[j - 1] + cost;
+            var best = del < ins ? (del < sub ? del : sub) : (ins < sub ? ins : sub);
+            if (i > 1 && j > 1 && ca === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === cb) {
+              var trans = prev2[j - 2] + cost;
+              if (trans < best) best = trans;
+            }
+            curr[j] = best;
+          }
+          var tmp = prev2;
+          prev2 = prev;
+          prev = curr;
+          curr = tmp;
+        }
+        return prev[bl];
+      }
+
+      // Zero-allocation bigram Dice using precomputed query bigrams when short
+      function bigramDice(a, b) {
+        var al = a.length;
+        var bl = b.length;
+        if (al < 2 || bl < 2) return 0;
+        if (a === b) return 1;
+        var aCount = al - 1;
+        var bCount = bl - 1;
+        var minCount = aCount < bCount ? aCount : bCount;
+        if ((2 * minCount) < 0.19 * (aCount + bCount)) return 0;
+        if (aCount <= 64) {
+          var seen = _diceSeen;
+          var i, j, code, matches = 0;
+          for (i = 0; i < aCount; i++) seen[i] = 0;
+          for (i = 0; i < bCount; i++) {
+            code = (b.charCodeAt(i) << 16) | b.charCodeAt(i + 1);
+            for (j = 0; j < aCount; j++) {
+              if (seen[j] === 0 && (((a.charCodeAt(j) << 16) | a.charCodeAt(j + 1)) === code)) {
+                seen[j] = 1;
+                matches++;
+                break;
+              }
+            }
+          }
+          return (2 * matches) / (aCount + bCount);
+        }
+        var map = Object.create(null);
+        for (var k = 0; k < aCount; k++) {
+          var c = (a.charCodeAt(k) << 16) | a.charCodeAt(k + 1);
+          map[c] = (map[c] || 0) + 1;
+        }
+        var hits = 0;
+        for (var m = 0; m < bCount; m++) {
+          var cb = (b.charCodeAt(m) << 16) | b.charCodeAt(m + 1);
+          if (map[cb] > 0) {
+            hits++;
+            map[cb]--;
+          }
+        }
+        return (2 * hits) / (aCount + bCount);
+      }
+
+      function isOrderedSubsequence(shortStr, longStr) {
+        var sl = shortStr.length;
+        var ll = longStr.length;
+        if (sl < 3 || sl >= ll || ll > sl + 4) return false;
+        var si = 0;
+        for (var li = 0; li < ll && si < sl; li++) {
+          if (shortStr.charCodeAt(si) === longStr.charCodeAt(li)) si++;
+        }
+        return si === sl;
+      }
+
+      function buildFieldRecord(rawText) {
+        var raw = String(rawText || "");
+        var low = raw.toLowerCase().trim();
+        var compact = low.replace(/\s+/g, "");
+        var norm = normalizePhonetic(low);
+        var normCompact = norm.replace(/\s+/g, "");
+        var phon = phoneticKey(norm);
+        var phonCompact = phon.replace(/\s+/g, "");
+        var normWords = norm ? norm.split(" ").filter(Boolean) : [];
+        var phonWords = phon ? phon.split(" ").filter(Boolean) : [];
+        var skelWords = [];
+        var wordMasks = [];
+        for (var i = 0; i < phonWords.length; i++) {
+          skelWords.push(consonantSkeleton(phonWords[i]));
+          wordMasks.push(computeCharMask(phonWords[i]));
+        }
+        return {
+          low: low,
+          compact: compact,
+          norm: norm,
+          normCompact: normCompact,
+          phon: phon,
+          phonCompact: phonCompact,
+          charMask: computeCharMask(phonCompact),
+          normWords: normWords,
+          phonWords: phonWords,
+          skelWords: skelWords,
+          wordMasks: wordMasks
+        };
+      }
+
+      function getPreparedQuery(rawQuery) {
+        var rawStr = String(rawQuery || "");
+        if (_lastQueryRaw === rawStr && _lastQueryObj) return _lastQueryObj;
+        var low = rawStr.toLowerCase().trim();
+        var compact = low.replace(/\s+/g, "");
+        var norm = normalizePhonetic(low);
+        var normCompact = norm.replace(/\s+/g, "");
+        var phon = phoneticKey(norm);
+        var phonCompact = phon.replace(/\s+/g, "");
+        var rawTokens = norm ? norm.split(" ").filter(Boolean) : [];
+        var tokens = [];
+        for (var i = 0; i < rawTokens.length; i++) {
+          var nt = rawTokens[i];
+          var pt = phoneticKey(nt);
+          var mask = computeCharMask(pt);
+          var pop = popCount32(mask);
+          tokens.push({
+            norm: nt,
+            phon: pt,
+            skel: consonantSkeleton(pt),
+            mask: mask,
+            minOverlap: pop > 0 ? Math.max(1, Math.ceil(pop * 0.5)) : 0
+          });
+        }
+        var qMask = computeCharMask(phonCompact);
+        var qPop = popCount32(qMask);
+        var parsed = {
+          low: low,
+          compact: compact,
+          norm: norm,
+          normCompact: normCompact,
+          phon: phon,
+          phonCompact: phonCompact,
+          charMask: qMask,
+          minCharOverlap: qPop > 0 ? Math.max(1, Math.ceil(qPop * 0.45)) : 0,
+          tokens: tokens
+        };
+        _lastQueryRaw = rawStr;
+        _lastQueryObj = parsed;
+        return parsed;
+      }
+
+      function appendUniqueWords(targetList, seenMap, rec, weight) {
+        var nWords = rec.normWords;
+        var pWords = rec.phonWords;
+        var sWords = rec.skelWords;
+        var masks = rec.wordMasks;
+        for (var i = 0; i < nWords.length; i++) {
+          var wn = nWords[i];
+          var wp = pWords[i] || wn;
+          var key = wn + "|" + wp;
+          var existingIdx = seenMap[key];
+          if (existingIdx !== undefined) {
+            if (weight > targetList[existingIdx].weight) {
+              targetList[existingIdx].weight = weight;
+            }
+          } else {
+            seenMap[key] = targetList.length;
+            targetList.push({
+              norm: wn,
+              phon: wp,
+              skel: sWords[i] || "",
+              mask: masks[i] || 0,
+              weight: weight
+            });
+          }
+        }
+      }
+
+      function getVideoCache(v) {
+        if (_videoCache) {
+          var cached = _videoCache.get(v);
+          if (cached && cached.t === v.title && cached.c === v.channel && cached.k === v.category && cached.l === v.lang) {
+            return cached;
+          }
+        }
+        var tRec = buildFieldRecord(v.title || "");
+        var cRec = buildFieldRecord(v.channel || "");
+        var catRec = buildFieldRecord(String(v.category || "").replace(/_/g, " "));
+        var langRec = buildFieldRecord(v.lang || "");
+        var hayRec = buildFieldRecord(
+          (v.title || "") + " " + (v.channel || "") + " " + String(v.category || "").replace(/_/g, " ") + " " + (v.lang || "")
+        );
+        var allWords = [];
+        var seenMap = Object.create(null);
+        appendUniqueWords(allWords, seenMap, tRec, 1.0);
+        appendUniqueWords(allWords, seenMap, cRec, 0.98);
+        appendUniqueWords(allWords, seenMap, catRec, 0.88);
+        appendUniqueWords(allWords, seenMap, langRec, 0.82);
+
+        var entry = {
+          t: v.title,
+          c: v.channel,
+          k: v.category,
+          l: v.lang,
+          title: tRec,
+          channel: cRec,
+          category: catRec,
+          lang: langRec,
+          hay: hayRec,
+          allWords: allWords
+        };
+        if (_videoCache) _videoCache.set(v, entry);
+        return entry;
+      }
+
+      function scoreSingleWordPair(tok, wn, wp, ws, wMask) {
+        var qn = tok.norm;
+        var qp = tok.phon;
+        var qs = tok.skel;
+
+        if (qn === wn) return 96;
+        if (qp === wp) return 93;
+        if (qn.length >= 2 && wn.indexOf(qn) === 0) {
+          return 86 + Math.min(5, Math.round(4 * qn.length / wn.length));
+        }
+        if (qp.length >= 2 && wp.indexOf(qp) === 0) {
+          return 84 + Math.min(5, Math.round(4 * qp.length / wp.length));
+        }
+        if (qn.length >= 3 && wn.indexOf(qn) !== -1) return 82;
+        if (qp.length >= 3 && wp.indexOf(qp) !== -1) return 80;
+        if (qs.length >= 3 && ws === qs) return 86;
+
+        if (qn.length >= 3 && wn.length >= 3) {
+          if (tok.minOverlap > 0 && wMask !== 0 && popCount32(tok.mask & wMask) < tok.minOverlap) {
+            return 0;
+          }
+          var best = 0;
+          var maxLen = qn.length > wn.length ? qn.length : wn.length;
+          var lenDiff = qn.length > wn.length ? (qn.length - wn.length) : (wn.length - qn.length);
+          if (lenDiff <= Math.max(2, Math.floor(maxLen * 0.45))) {
+            var dlNorm = damerauLevenshtein(qn, wn);
+            var sim = 1 - (dlNorm / maxLen);
+            if (qp !== qn || wp !== wn) {
+              var dlPhon = damerauLevenshtein(qp, wp);
+              var simPhon = 1 - (dlPhon / (qp.length > wp.length ? qp.length : wp.length));
+              if (simPhon > sim) sim = simPhon;
+            }
+            if (sim >= 0.55) {
+              best = Math.round(58 + sim * 31);
+            }
+          }
+          if (qs.length >= 3 && ws.length >= 3 && Math.abs(qs.length - ws.length) <= 1) {
+            var skDist = damerauLevenshtein(qs, ws);
+            var skSim = 1 - (skDist / (qs.length > ws.length ? qs.length : ws.length));
+            if (skSim >= 0.65) {
+              var skScore = Math.round(62 + skSim * 24);
+              if (skScore > best) best = skScore;
+            }
+          }
+          if (best < 76 && (isOrderedSubsequence(qn, wn) || isOrderedSubsequence(qp, wp))) {
+            best = 76;
+          }
+          if (best < 45 && lenDiff <= Math.max(3, Math.floor(maxLen * 0.5))) {
+            var dScore = bigramDice(qp, wp);
+            if (dScore >= 0.42) {
+              var bMapped = Math.round(45 + dScore * 34);
+              if (bMapped > best) best = bMapped;
+            }
+          }
+          return best;
+        }
+        return 0;
+      }
+
+      function scoreExactOrPhoneticField(pq, fieldRec, weight) {
+        if (!pq.low || !fieldRec.low) return 0;
+        if (fieldRec.low.indexOf(pq.low) !== -1) return Math.round(100 * weight);
+        if (pq.compact && fieldRec.compact.indexOf(pq.compact) !== -1) return Math.round(95 * weight);
+        if (pq.norm && (fieldRec.norm.indexOf(pq.norm) !== -1 || (pq.normCompact && fieldRec.normCompact.indexOf(pq.normCompact) !== -1))) {
+          return Math.round(95 * weight);
+        }
+        if (pq.phon && (fieldRec.phon.indexOf(pq.phon) !== -1 || (pq.phonCompact && fieldRec.phonCompact.indexOf(pq.phonCompact) !== -1))) {
+          return Math.round(92 * weight);
+        }
+        return 0;
+      }
+
+      function scorePreparedAgainstField(pq, fieldRec, weight) {
+        if (!pq.low || !fieldRec.low) return 0;
+        var fast = scoreExactOrPhoneticField(pq, fieldRec, weight);
+        if (fast >= 90) return fast;
+
+        var compactFuzzy = 0;
+        if (pq.phonCompact.length >= 5 && fieldRec.phonCompact.length >= 5 && Math.abs(pq.phonCompact.length - fieldRec.phonCompact.length) <= 4) {
+          if (popCount32(pq.charMask & fieldRec.charMask) >= pq.minCharOverlap) {
+            var cMax = pq.phonCompact.length > fieldRec.phonCompact.length ? pq.phonCompact.length : fieldRec.phonCompact.length;
+            var cDist = damerauLevenshtein(pq.phonCompact, fieldRec.phonCompact);
+            var cSim = 1 - (cDist / cMax);
+            if (cSim >= 0.6) compactFuzzy = Math.round((60 + cSim * 30) * weight);
+          }
+        }
+
+        var tokens = pq.tokens;
+        if (!tokens.length) return fast > compactFuzzy ? fast : compactFuzzy;
+        var nWords = fieldRec.normWords;
+        var pWords = fieldRec.phonWords;
+        var sWords = fieldRec.skelWords;
+        var masks = fieldRec.wordMasks;
+        var sum = 0;
+        var matched = 0;
+        for (var i = 0; i < tokens.length; i++) {
+          var tok = tokens[i];
+          var bestT = 0;
+          for (var j = 0; j < nWords.length; j++) {
+            var sc = scoreSingleWordPair(tok, nWords[j], pWords[j] || nWords[j], sWords[j] || "", masks[j] || 0);
+            if (sc > bestT) {
+              bestT = sc;
+              if (bestT >= 96) break;
+            }
+          }
+          if (bestT >= 45) matched++;
+          sum += bestT;
+        }
+        var avg = sum / tokens.length;
+        var tokenScore = 0;
+        if (matched === tokens.length) {
+          tokenScore = Math.round(avg * weight);
+        } else if (matched > 0) {
+          var frac = matched / tokens.length;
+          tokenScore = Math.round(avg * (0.45 + 0.55 * frac) * weight);
+        }
+
+        var softScore = 0;
+        if (tokenScore < 55 && compactFuzzy < 55 && pq.phonCompact.length >= 3 && fieldRec.phonCompact.length >= 3) {
+          if (popCount32(pq.charMask & fieldRec.charMask) >= pq.minCharOverlap) {
+            var diceAll = bigramDice(pq.phonCompact, fieldRec.phonCompact);
+            if (diceAll >= 0.2) {
+              softScore = Math.round(Math.min(58, 18 + diceAll * 55) * weight);
+            }
+          }
+        }
+
+        return Math.max(fast, compactFuzzy, tokenScore, softScore);
+      }
+
+      function scoreTextMatch(candidateText, rawQuery) {
+        if (!rawQuery || !String(rawQuery).trim()) return 100;
+        var str = String(candidateText || "");
+        if (!str.trim()) return 0;
+        var pq = getPreparedQuery(rawQuery);
+        var rec = _textCache.get(str);
+        if (!rec) {
+          if (_textCache.size > 4000) _textCache.clear();
+          rec = buildFieldRecord(str);
+          _textCache.set(str, rec);
+        }
+        return Math.max(0, Math.min(100, scorePreparedAgainstField(pq, rec, 1.0)));
+      }
+
+      function scoreSearchMatch(video, rawQuery) {
+        if (!video) return 0;
+        var qStr = String(rawQuery || "").trim();
+        if (!qStr) return 100;
+        var pq = getPreparedQuery(qStr);
+        if (!pq.low) return 100;
+
+        var vc = getVideoCache(video);
+
+        // 1. Ultra-fast hay gate + exact / space-insensitive / phonetic substring pass
+        var best = 0;
+        var hay = vc.hay;
+        var hasSubHit =
+          hay.low.indexOf(pq.low) !== -1 ||
+          (pq.compact && hay.compact.indexOf(pq.compact) !== -1) ||
+          (pq.norm && (hay.norm.indexOf(pq.norm) !== -1 || (pq.normCompact && hay.normCompact.indexOf(pq.normCompact) !== -1))) ||
+          (pq.phon && (hay.phon.indexOf(pq.phon) !== -1 || (pq.phonCompact && hay.phonCompact.indexOf(pq.phonCompact) !== -1)));
+
+        if (hasSubHit) {
+          best = scoreExactOrPhoneticField(pq, vc.title, 1.0);
+          if (best >= 100) return 100;
+          var sCh = scoreExactOrPhoneticField(pq, vc.channel, 0.98);
+          if (sCh > best) best = sCh;
+          var sCat = scoreExactOrPhoneticField(pq, vc.category, 0.88);
+          if (sCat > best) best = sCat;
+          if (pq.low.length <= 4) {
+            var sLang = scoreExactOrPhoneticField(pq, vc.lang, 0.82);
+            if (sLang > best) best = sLang;
+          }
+          if (best < 92 && pq.compact && hay.compact.indexOf(pq.compact) !== -1) {
+            best = 92;
+          }
+          if (best < 90 && pq.phon && hay.phon.indexOf(pq.phon) !== -1) {
+            best = 90;
+          }
+          if (best >= 90) return best;
+        }
+
+        // 2. Fast charMask gate: skip fuzzy loops if haystack doesn't even share minimal character overlap
+        if (pq.minCharOverlap > 0 && popCount32(pq.charMask & hay.charMask) < pq.minCharOverlap) {
+          return best;
+        }
+
+        // 3. Compact fuzzy check on title/channel for merged multi-word queries
+        if (pq.phonCompact.length >= 5) {
+          var flds = [vc.title, vc.channel];
+          var fWeights = [1.0, 0.98];
+          for (var f = 0; f < 2; f++) {
+            var fr = flds[f];
+            if (fr.phonCompact.length >= 5 && Math.abs(pq.phonCompact.length - fr.phonCompact.length) <= 4) {
+              if (popCount32(pq.charMask & fr.charMask) >= pq.minCharOverlap) {
+                var cMax = pq.phonCompact.length > fr.phonCompact.length ? pq.phonCompact.length : fr.phonCompact.length;
+                var cSim = 1 - (damerauLevenshtein(pq.phonCompact, fr.phonCompact) / cMax);
+                if (cSim >= 0.6) {
+                  var cSc = Math.round((60 + cSim * 30) * fWeights[f]);
+                  if (cSc > best) best = cSc;
+                }
+              }
+            }
+          }
+        }
+
+        // 3. Single unified pass across deduplicated video words
+        var tokens = pq.tokens;
+        var allWords = vc.allWords;
+        if (tokens.length > 0 && allWords.length > 0) {
+          var sum = 0;
+          var matched = 0;
+          for (var t = 0; t < tokens.length; t++) {
+            var tok = tokens[t];
+            var bestT = 0;
+            for (var w = 0; w < allWords.length; w++) {
+              var wd = allWords[w];
+              var sc = Math.round(scoreSingleWordPair(tok, wd.norm, wd.phon, wd.skel, wd.mask) * wd.weight);
+              if (sc > bestT) {
+                bestT = sc;
+                if (bestT >= 96) break;
+              }
+            }
+            if (bestT >= 45) matched++;
+            sum += bestT;
+          }
+          var avg = sum / tokens.length;
+          var tokenScore = (matched === tokens.length)
+            ? Math.round(avg)
+            : (matched > 0 ? Math.round(avg * (0.45 + 0.55 * (matched / tokens.length))) : 0);
+          if (tokenScore > best) best = tokenScore;
+        }
+
+        // 4. Soft bigram fallback when no strong match exists
+        if (best < 45 && pq.phonCompact.length >= 3 && vc.hay.phonCompact.length >= 3) {
+          if (popCount32(pq.charMask & vc.hay.charMask) >= pq.minCharOverlap) {
+            var diceHay = bigramDice(pq.phonCompact, vc.hay.phonCompact);
+            if (diceHay >= 0.2) {
+              var soft = Math.round(Math.min(58, 18 + diceHay * 55));
+              if (soft > best) best = soft;
+            }
+          }
+        }
+
+        return best > 100 ? 100 : (best < 0 ? 0 : best);
+      }
+
+      root.qaafNormalizePhonetic = normalizePhonetic;
+      root.qaafPhoneticKey = phoneticKey;
+      root.qaafScoreTextMatch = scoreTextMatch;
+      root.qaafScoreSearchMatch = scoreSearchMatch;
+      root.qaafMatchesSearchQuery = function(v, rawQuery) {
+        if (!v) return false;
+        var q = String(rawQuery || "").trim();
+        if (!q) return true;
+        return scoreSearchMatch(v, q) >= 45;
+      };
+    })(typeof window !== "undefined" ? window : globalThis);
