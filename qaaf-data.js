@@ -59,14 +59,21 @@ const globalLanguagesList = [
     let parentPin = localStorage.getItem('qaaf_parent_pin_6') || '123456';
     let currentUserEmail = localStorage.getItem('qaaf_user_email') || '';
     window.setQaafCurrentUser = function (email) {
-      currentUserEmail = email ? String(email).trim().toLowerCase() : "";
+      const nextEmail = email ? String(email).trim().toLowerCase() : "";
+      if (currentUserEmail && currentUserEmail !== nextEmail && typeof window.resetActiveUserPersonalState === 'function') {
+        window.resetActiveUserPersonalState({ keepUserEmail: true });
+      }
+      currentUserEmail = nextEmail;
       return currentUserEmail;
     };
-    let favoriteVideoIds = JSON.parse(localStorage.getItem('qaaf_favorites') || '["v1"]');
-    let parentWatchedIds = JSON.parse(localStorage.getItem('qaaf_parent_watched') || '["v10", "v8"]');
-    let kidsWatchedIds = JSON.parse(localStorage.getItem('qaaf_kids_watched') || '["v1", "v3"]');
+    let favoriteVideoIds = JSON.parse(localStorage.getItem('qaaf_favorites') || '[]');
+    let parentWatchedIds = JSON.parse(localStorage.getItem('qaaf_parent_watched') || '[]');
+    let kidsWatchedIds = JSON.parse(localStorage.getItem('qaaf_kids_watched') || '[]');
     let blockedVideoIds = JSON.parse(localStorage.getItem('qaaf_blocked_videos') || '[]');
     let bannedChannels = JSON.parse(localStorage.getItem('qaaf_banned_channels') || '[]');
+    window.parentBlockedChannels = JSON.parse(localStorage.getItem('qaaf_parent_blocked_channels') || '[]');
+    window.parentBlockedVideoIds = JSON.parse(localStorage.getItem('qaaf_parent_blocked_videos') || '[]');
+    window.parentAllowedChannels = JSON.parse(localStorage.getItem('qaaf_parent_allowed_channels') || '[]');
     let flaggedVideosQueue = JSON.parse(localStorage.getItem('qaaf_flagged_queue') || '[{"videoId":"v2","title":"Stories of the Prophets — Prophet Ibrahim (AS)","channel":"One4Kids English","reason":"Old Video in Channel Not Suitable for Kids"}]');
     window.qaafDismissedRequestIds = JSON.parse(localStorage.getItem('qaaf_dismissed_request_ids_v1') || '[]');
     window.qaafDismissedFlagIds = JSON.parse(localStorage.getItem('qaaf_dismissed_flag_ids_v1') || '[]');
@@ -111,11 +118,243 @@ const globalLanguagesList = [
     };
 
     let isKidsLocked = false;
-    let currentAppUILang = 'en';
-    let preferredContentLang = 'en';
-    let strictLanguageOnly = false;
+    let currentAppUILang = localStorage.getItem('qaaf_ui_display_lang') || 'en';
+    let preferredContentLang = String(localStorage.getItem('qaaf_preferred_content_lang') || 'en').trim().toLowerCase() || 'en';
+    let strictLanguageOnly = localStorage.getItem('qaaf_strict_lang_only') === 'true';
+    window.currentAppUILang = currentAppUILang;
+    window.preferredContentLang = preferredContentLang;
+    window.strictLanguageOnly = strictLanguageOnly;
     let currentCategory = 'all';
     let currentSortFilter = 'default';
+
+    window.getQaafPreferredLang = function() {
+      return String(window.preferredContentLang || preferredContentLang || 'en').trim().toLowerCase() || 'en';
+    };
+    window.isQaafStrictLang = function() {
+      return !!(window.strictLanguageOnly || strictLanguageOnly);
+    };
+    window.doesVideoMatchStrictLang = function(v, prefLang) {
+      if (!window.isQaafStrictLang()) return true;
+      if (!v) return false;
+      const pLang = String(prefLang || window.getQaafPreferredLang() || 'en').trim().toLowerCase();
+      const vLang = String(v.lang || 'global').trim().toLowerCase();
+      return vLang === pLang || vLang === 'global' || !!v.universalQuran;
+    };
+    window.isQaafVideoAllowedInCurrentMode = function(v) {
+      if (!v || !v.ytId) return false;
+      if (blockedVideoIds.includes(v.id) || blockedVideoIds.includes(v.ytId)) return false;
+      if (bannedChannels.includes(v.channel)) return false;
+      if (Array.isArray(window.parentBlockedVideoIds) && (window.parentBlockedVideoIds.includes(v.id) || window.parentBlockedVideoIds.includes(v.ytId))) return false;
+      if (Array.isArray(window.parentBlockedChannels) && window.parentBlockedChannels.includes(v.channel)) return false;
+      if (isKidsLocked && (!v.kidsSafe || v.audienceMode === 'family_only' || v.category === 'bayan')) return false;
+      return true;
+    };
+
+    window.getDefaultQaafInterestProfile = function() {
+      return {
+        family: { channels: {}, categories: {}, topics: {}, searches: [], catTaps: [], channelClicks: {} },
+        kids: { channels: {}, categories: {}, topics: {}, searches: [], catTaps: [], channelClicks: {} }
+      };
+    };
+    function normalizeInterestBucket(raw) {
+      const b = raw && typeof raw === 'object' ? raw : {};
+      return {
+        channels: (b.channels && typeof b.channels === 'object') ? { ...b.channels } : {},
+        categories: (b.categories && typeof b.categories === 'object') ? { ...b.categories } : {},
+        topics: (b.topics && typeof b.topics === 'object') ? { ...b.topics } : {},
+        searches: Array.isArray(b.searches) ? b.searches.slice(0, 20) : [],
+        catTaps: Array.isArray(b.catTaps) ? b.catTaps.slice(0, 20) : [],
+        channelClicks: (b.channelClicks && typeof b.channelClicks === 'object') ? { ...b.channelClicks } : {}
+      };
+    }
+    window.normalizeQaafInterestProfile = function(raw) {
+      const p = raw && typeof raw === 'object' ? raw : {};
+      return {
+        family: normalizeInterestBucket(p.family),
+        kids: normalizeInterestBucket(p.kids)
+      };
+    };
+    try {
+      window.qaafUserInterestProfile = window.normalizeQaafInterestProfile(
+        JSON.parse(localStorage.getItem('qaaf_user_interest_profile') || 'null')
+      );
+    } catch (e) {
+      window.qaafUserInterestProfile = window.getDefaultQaafInterestProfile();
+    }
+    window.getActiveInterestBucket = function() {
+      if (!window.qaafUserInterestProfile || typeof window.qaafUserInterestProfile !== 'object') {
+        window.qaafUserInterestProfile = window.getDefaultQaafInterestProfile();
+      }
+      const modeKey = isKidsLocked ? 'kids' : 'family';
+      if (!window.qaafUserInterestProfile[modeKey]) {
+        window.qaafUserInterestProfile[modeKey] = normalizeInterestBucket(null);
+      }
+      return window.qaafUserInterestProfile[modeKey];
+    };
+    function persistInterestProfileLocal() {
+      try {
+        localStorage.setItem('qaaf_user_interest_profile', JSON.stringify(window.qaafUserInterestProfile));
+      } catch (e) {}
+    }
+    function capMapTopEntries(mapObj, maxKeys) {
+      if (!mapObj || typeof mapObj !== 'object') return;
+      const keys = Object.keys(mapObj);
+      if (keys.length <= maxKeys) return;
+      keys.sort((a, b) => (mapObj[b] || 0) - (mapObj[a] || 0));
+      keys.slice(maxKeys).forEach(k => delete mapObj[k]);
+    }
+    const QAAF_STOPWORDS = new Set(['with', 'from', 'that', 'this', 'your', 'about', 'for', 'and', 'the', 'full', 'video', 'official', 'islamic', 'part', 'episode', 'live', 'new', 'best', 'urdu', 'english', 'arabic', 'hindi', 'shorts', 'short']);
+    window.extractQaafTopicWords = function(text) {
+      return String(text || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\u0600-\u06ff\s]/g, ' ')
+        .split(/\s+/)
+        .filter(w => w.length >= 3 && !QAAF_STOPWORDS.has(w));
+    };
+    window.recordQaafSearchInterest = function(rawQuery) {
+      const q = String(rawQuery || '').trim();
+      if (q.length < 2) return;
+      const bucket = window.getActiveInterestBucket();
+      const ql = q.toLowerCase();
+      bucket.searches = [{ q: ql, ts: Date.now() }].concat(
+        (bucket.searches || []).filter(item => item && item.q !== ql)
+      ).slice(0, 20);
+      window.extractQaafTopicWords(ql).forEach(w => {
+        bucket.topics[w] = Math.min(50, (bucket.topics[w] || 0) + 2);
+      });
+      capMapTopEntries(bucket.topics, 45);
+      persistInterestProfileLocal();
+      if (typeof window.scheduleSaveUserPersonalDataToCloud === 'function') window.scheduleSaveUserPersonalDataToCloud();
+    };
+    window.recordQaafCategoryTap = function(cat) {
+      const c = String(cat || '').trim().toLowerCase();
+      if (!c || c === 'all') return;
+      const bucket = window.getActiveInterestBucket();
+      bucket.categories[c] = Math.min(60, (bucket.categories[c] || 0) + 2);
+      bucket.catTaps = [{ cat: c, ts: Date.now() }].concat(bucket.catTaps || []).slice(0, 20);
+      capMapTopEntries(bucket.categories, 20);
+      persistInterestProfileLocal();
+      if (typeof window.scheduleSaveUserPersonalDataToCloud === 'function') window.scheduleSaveUserPersonalDataToCloud();
+    };
+    window.recordQaafChannelTap = function(chName) {
+      const ch = String(chName || '').trim();
+      if (!ch || ch === 'ALL') return;
+      const bucket = window.getActiveInterestBucket();
+      bucket.channelClicks[ch] = Math.min(60, (bucket.channelClicks[ch] || 0) + 3);
+      capMapTopEntries(bucket.channelClicks, 40);
+      persistInterestProfileLocal();
+      if (typeof window.scheduleSaveUserPersonalDataToCloud === 'function') window.scheduleSaveUserPersonalDataToCloud();
+    };
+    window.recordVideoInterestBoost = function(videoObj, weight) {
+      if (!videoObj) return;
+      const w = Number(weight) || 2;
+      const bucket = window.getActiveInterestBucket();
+      if (videoObj.channel) {
+        bucket.channels[videoObj.channel] = Math.min(80, (bucket.channels[videoObj.channel] || 0) + w);
+        capMapTopEntries(bucket.channels, 40);
+      }
+      if (videoObj.category) {
+        bucket.categories[videoObj.category] = Math.min(80, (bucket.categories[videoObj.category] || 0) + w);
+        capMapTopEntries(bucket.categories, 20);
+      }
+      window.extractQaafTopicWords(videoObj.title).slice(0, 6).forEach(tk => {
+        bucket.topics[tk] = Math.min(60, (bucket.topics[tk] || 0) + Math.max(1, Math.round(w * 0.6)));
+      });
+      capMapTopEntries(bucket.topics, 45);
+      persistInterestProfileLocal();
+    };
+    window.buildUserAffinityProfile = function(sourceList) {
+      const list = Array.isArray(sourceList) ? sourceList : (videosData || []);
+      const byId = new Map();
+      list.forEach(v => { if (v && v.id) byId.set(v.id, v); });
+      const histArr = (typeof getActiveHistory === 'function') ? (getActiveHistory() || []) : (isKidsLocked ? (window.kidsHistoryIds || []) : (window.parentHistoryIds || []));
+      const watchedSet = new Set(histArr);
+      const favSet = new Set(favoriteVideoIds || []);
+      const bucket = window.getActiveInterestBucket();
+      const channelScore = {};
+      const categoryScore = {};
+      const topicScore = {};
+
+      // 1. Persisted bucket signals (clicks, searches, accumulated watch/like counts)
+      Object.keys(bucket.channels || {}).forEach(k => { channelScore[k] = (channelScore[k] || 0) + (Number(bucket.channels[k]) || 0); });
+      Object.keys(bucket.channelClicks || {}).forEach(k => { channelScore[k] = (channelScore[k] || 0) + (Number(bucket.channelClicks[k]) || 0); });
+      Object.keys(bucket.categories || {}).forEach(k => { categoryScore[k] = (categoryScore[k] || 0) + (Number(bucket.categories[k]) || 0); });
+      Object.keys(bucket.topics || {}).forEach(k => { topicScore[k] = (topicScore[k] || 0) + (Number(bucket.topics[k]) || 0); });
+
+      // 2. Recency-weighted active watch history
+      histArr.forEach((id, idx) => {
+        const hv = byId.get(id);
+        if (!hv) return;
+        const w = idx < 6 ? 3 : (idx < 18 ? 2 : (idx < 45 ? 1 : 0.5));
+        if (hv.channel) channelScore[hv.channel] = (channelScore[hv.channel] || 0) + w * 2;
+        if (hv.category) categoryScore[hv.category] = (categoryScore[hv.category] || 0) + w * 1.5;
+        window.extractQaafTopicWords(hv.title).forEach(tk => {
+          topicScore[tk] = (topicScore[tk] || 0) + w;
+        });
+      });
+
+      // 3. Strong positive weight for Liked / Favorite videos (2x weight)
+      favSet.forEach(id => {
+        const fv = byId.get(id);
+        if (!fv) return;
+        if (fv.channel) channelScore[fv.channel] = (channelScore[fv.channel] || 0) + 8;
+        if (fv.category) categoryScore[fv.category] = (categoryScore[fv.category] || 0) + 6;
+        window.extractQaafTopicWords(fv.title).forEach(tk => {
+          topicScore[tk] = (topicScore[tk] || 0) + 3;
+        });
+      });
+
+      // 4. Recent search keywords
+      (bucket.searches || []).forEach((item, idx) => {
+        if (!item || !item.q) return;
+        const sw = idx < 5 ? 4 : 2;
+        window.extractQaafTopicWords(item.q).forEach(tk => {
+          topicScore[tk] = (topicScore[tk] || 0) + sw;
+        });
+      });
+
+      return { channelScore, categoryScore, topicScore, watchedSet, favSet };
+    };
+    window.scoreVideoPersonalAffinity = function(v, affinity, prefLang, isKids, maxCreatedAt) {
+      if (!v) return 0;
+      const pLang = String(prefLang || window.getQaafPreferredLang() || 'en').trim().toLowerCase();
+      const vLang = String(v.lang || 'global').trim().toLowerCase();
+      const langScore = (vLang === pLang) ? 120 : ((vLang === 'global' || v.universalQuran) ? 60 : 0);
+
+      let modeScore = 0;
+      if (isKids) {
+        if (v.audienceMode === 'kids_preferred') modeScore = 70;
+        else if (v.category === 'kids_cartoon' || v.category === 'kids_tarbiyah') modeScore = 55;
+        else if (v.audienceMode === 'both_family_kids' || v.category === 'quran' || v.category === 'naat' || v.category === 'tarbiyah') modeScore = 30;
+      } else {
+        if (v.audienceMode === 'family_only' || v.category === 'bayan') modeScore = 25;
+        else if (v.audienceMode === 'both_family_kids' || v.category === 'quran' || v.category === 'naat' || v.category === 'tarbiyah') modeScore = 20;
+        else modeScore = 5;
+      }
+
+      const chAff = Math.min(110, (affinity && affinity.channelScore && affinity.channelScore[v.channel] ? affinity.channelScore[v.channel] : 0) * 6);
+      const catAff = Math.min(65, (affinity && affinity.categoryScore && affinity.categoryScore[v.category] ? affinity.categoryScore[v.category] : 0) * 5);
+
+      let topicAff = 0;
+      if (affinity && affinity.topicScore) {
+        const words = window.extractQaafTopicWords(v.title);
+        for (let i = 0; i < words.length; i++) {
+          const ts = affinity.topicScore[words[i]];
+          if (ts) topicAff += Math.min(15, ts * 2.5);
+        }
+        topicAff = Math.min(60, topicAff);
+      }
+
+      const topRef = Number(maxCreatedAt) || Date.now();
+      const ageDays = Math.max(0, (topRef - (Number(v.createdAt) || 0)) / 86400000);
+      const freshness = Math.max(0, 18 - Math.min(18, ageDays * 0.4));
+
+      const isWatched = !!(affinity && affinity.watchedSet && affinity.watchedSet.has(v.id));
+      const isFav = !!(affinity && affinity.favSet && affinity.favSet.has(v.id));
+      const watchedPenalty = isWatched ? (isFav ? -25 : -45) : 0;
+
+      return langScore + modeScore + chAff + catAff + topicAff + freshness + watchedPenalty;
+    };
     let currentPlayingVideoId = 'v1';
     let pendingFlagVideoId = null;
     let pendingParentPurpose = null;
@@ -1319,7 +1558,180 @@ const globalLanguagesList = [
     function closeAccountModal() { document.getElementById('accountModal').classList.add('hidden'); }
     function loginWithEmail() { const e = document.getElementById('userEmailInput').value.trim(); if (e) { currentUserEmail = e; localStorage.setItem('qaaf_user_email', e); syncAccountUI(); } }
     function quickAdminLogin() { currentUserEmail = 'qaaftube@gmail.com'; localStorage.setItem('qaaf_user_email', currentUserEmail); syncAccountUI(); closeAccountModal(); openAdminModal(); }
-    function logoutAccount() { currentUserEmail = ''; localStorage.removeItem('qaaf_user_email'); syncAccountUI(); }
+    window.syncQaafLangAndStrictUI = function() {
+      const pLang = window.getQaafPreferredLang();
+      const sStrict = window.isQaafStrictLang();
+      const found = globalLanguagesList.find(l => l.code === pLang);
+      const sCode = document.getElementById('shortLangCode');
+      if (sCode) sCode.innerText = found ? found.short : pLang.toUpperCase().slice(0, 2);
+      const cSel = document.getElementById('contentLangSelectDropdown');
+      if (cSel) cSel.value = pLang;
+      const sToggle = document.getElementById('strictLangToggle');
+      if (sToggle) sToggle.checked = sStrict;
+      const favBadge = document.getElementById('favCountBadge');
+      if (favBadge) favBadge.innerText = Array.isArray(favoriteVideoIds) ? favoriteVideoIds.length : 0;
+    };
+
+    window.getActiveUserPersonalStateSnapshot = function() {
+      return {
+        favorites: Array.isArray(favoriteVideoIds) ? favoriteVideoIds.slice() : [],
+        parentHistory: Array.isArray(window.parentHistoryIds) ? window.parentHistoryIds.slice(0, 80) : [],
+        kidsHistory: Array.isArray(window.kidsHistoryIds) ? window.kidsHistoryIds.slice(0, 80) : [],
+        parentPlaylists: Array.isArray(window.parentPlaylists) ? JSON.parse(JSON.stringify(window.parentPlaylists)) : [],
+        kidsPlaylists: Array.isArray(window.kidsPlaylists) ? JSON.parse(JSON.stringify(window.kidsPlaylists)) : [],
+        preferredContentLang: window.getQaafPreferredLang(),
+        strictLanguageOnly: window.isQaafStrictLang(),
+        interestProfile: window.normalizeQaafInterestProfile(window.qaafUserInterestProfile),
+        parentBlockedChannels: Array.isArray(window.parentBlockedChannels) ? window.parentBlockedChannels.slice() : [],
+        parentBlockedVideoIds: Array.isArray(window.parentBlockedVideoIds) ? window.parentBlockedVideoIds.slice() : [],
+        parentAllowedChannels: Array.isArray(window.parentAllowedChannels) ? window.parentAllowedChannels.slice() : [],
+        pin: parentPin || '123456'
+      };
+    };
+
+    window.resetActiveUserPersonalState = function(opts) {
+      const options = opts || {};
+      const defaultParentPls = [
+        { id: "pl_p_1", name: "Quran & Tafseer", videos: [] },
+        { id: "pl_p_2", name: "Scholars Bayan", videos: [] },
+        { id: "pl_p_3", name: "Watch Later", videos: [] }
+      ];
+      const defaultKidsPls = [
+        { id: "pl_k_1", name: "Favorite Cartoons", videos: [] },
+        { id: "pl_k_2", name: "Prophet Stories", videos: [] },
+        { id: "pl_k_3", name: "Daily Duas & Quran", videos: [] }
+      ];
+
+      favoriteVideoIds = [];
+      parentWatchedIds = [];
+      kidsWatchedIds = [];
+      window.parentHistoryIds = [];
+      window.kidsHistoryIds = [];
+      window.parentPlaylists = defaultParentPls;
+      window.kidsPlaylists = defaultKidsPls;
+      window.activeSelectedPlaylistId = null;
+      window.qaafUserInterestProfile = window.getDefaultQaafInterestProfile();
+      preferredContentLang = 'en';
+      window.preferredContentLang = 'en';
+      strictLanguageOnly = false;
+      window.strictLanguageOnly = false;
+      window.parentBlockedChannels = [];
+      window.parentBlockedVideoIds = [];
+      window.parentAllowedChannels = [];
+      window.qaafActiveSearchQuery = '';
+      window.qaafSelectedChannel = 'ALL';
+      currentCategory = 'all';
+      currentSortFilter = 'default';
+      if (!options.keepPin) {
+        parentPin = '123456';
+        localStorage.setItem('qaaf_parent_pin_6', parentPin);
+      }
+
+      try {
+        localStorage.setItem('qaaf_favorites', '[]');
+        localStorage.setItem('qaaf_parent_watched', '[]');
+        localStorage.setItem('qaaf_kids_watched', '[]');
+        localStorage.setItem('qaaf_parent_history', '[]');
+        localStorage.setItem('qaaf_kids_history', '[]');
+        localStorage.setItem('qaaf_parent_multi_playlists', JSON.stringify(defaultParentPls));
+        localStorage.setItem('qaaf_kids_multi_playlists', JSON.stringify(defaultKidsPls));
+        localStorage.setItem('qaaf_user_interest_profile', JSON.stringify(window.qaafUserInterestProfile));
+        localStorage.setItem('qaaf_preferred_content_lang', 'en');
+        localStorage.setItem('qaaf_strict_lang_only', 'false');
+        localStorage.setItem('qaaf_parent_blocked_channels', '[]');
+        localStorage.setItem('qaaf_parent_blocked_videos', '[]');
+        localStorage.setItem('qaaf_parent_allowed_channels', '[]');
+      } catch (e) {}
+
+      window.syncQaafLangAndStrictUI();
+      if (typeof window.syncPinDisplays === 'function') window.syncPinDisplays();
+      if (typeof window.refreshSidebarUI === 'function') window.refreshSidebarUI();
+      if (!options.skipRender) {
+        if (typeof window.renderVideosNow === 'function') window.renderVideosNow();
+        else if (typeof renderVideos === 'function') renderVideos();
+      }
+    };
+
+    window.applyUserPersonalState = function(uObj, opts) {
+      const options = opts || {};
+      window.resetActiveUserPersonalState({ keepPin: true, skipRender: true });
+      if (!uObj || typeof uObj !== 'object') {
+        if (!options.skipRender && typeof window.renderVideosNow === 'function') window.renderVideosNow();
+        return;
+      }
+
+      favoriteVideoIds = Array.isArray(uObj.favorites) ? uObj.favorites.slice() : [];
+      window.parentHistoryIds = Array.isArray(uObj.parentHistory) ? uObj.parentHistory.slice(0, 80) : [];
+      window.kidsHistoryIds = Array.isArray(uObj.kidsHistory) ? uObj.kidsHistory.slice(0, 80) : [];
+      parentWatchedIds = window.parentHistoryIds.slice();
+      kidsWatchedIds = window.kidsHistoryIds.slice();
+
+      if (Array.isArray(uObj.parentPlaylists) && uObj.parentPlaylists.length > 0) {
+        window.parentPlaylists = JSON.parse(JSON.stringify(uObj.parentPlaylists));
+      }
+      if (Array.isArray(uObj.kidsPlaylists) && uObj.kidsPlaylists.length > 0) {
+        window.kidsPlaylists = JSON.parse(JSON.stringify(uObj.kidsPlaylists));
+      }
+
+      preferredContentLang = String(uObj.preferredContentLang || 'en').trim().toLowerCase() || 'en';
+      window.preferredContentLang = preferredContentLang;
+      strictLanguageOnly = !!uObj.strictLanguageOnly;
+      window.strictLanguageOnly = strictLanguageOnly;
+      window.qaafUserInterestProfile = window.normalizeQaafInterestProfile(uObj.interestProfile);
+
+      window.parentBlockedChannels = Array.isArray(uObj.parentBlockedChannels) ? uObj.parentBlockedChannels.slice() : [];
+      window.parentBlockedVideoIds = Array.isArray(uObj.parentBlockedVideoIds) ? uObj.parentBlockedVideoIds.slice() : [];
+      window.parentAllowedChannels = Array.isArray(uObj.parentAllowedChannels) ? uObj.parentAllowedChannels.slice() : [];
+
+      if (uObj.pin && String(uObj.pin).length === 6) {
+        parentPin = String(uObj.pin);
+      } else {
+        parentPin = '123456';
+      }
+
+      try {
+        localStorage.setItem('qaaf_favorites', JSON.stringify(favoriteVideoIds));
+        localStorage.setItem('qaaf_parent_history', JSON.stringify(window.parentHistoryIds));
+        localStorage.setItem('qaaf_kids_history', JSON.stringify(window.kidsHistoryIds));
+        localStorage.setItem('qaaf_parent_watched', JSON.stringify(parentWatchedIds));
+        localStorage.setItem('qaaf_kids_watched', JSON.stringify(kidsWatchedIds));
+        localStorage.setItem('qaaf_parent_multi_playlists', JSON.stringify(window.parentPlaylists));
+        localStorage.setItem('qaaf_kids_multi_playlists', JSON.stringify(window.kidsPlaylists));
+        localStorage.setItem('qaaf_preferred_content_lang', preferredContentLang);
+        localStorage.setItem('qaaf_strict_lang_only', strictLanguageOnly ? 'true' : 'false');
+        localStorage.setItem('qaaf_user_interest_profile', JSON.stringify(window.qaafUserInterestProfile));
+        localStorage.setItem('qaaf_parent_blocked_channels', JSON.stringify(window.parentBlockedChannels));
+        localStorage.setItem('qaaf_parent_blocked_videos', JSON.stringify(window.parentBlockedVideoIds));
+        localStorage.setItem('qaaf_parent_allowed_channels', JSON.stringify(window.parentAllowedChannels));
+        localStorage.setItem('qaaf_parent_pin_6', parentPin);
+      } catch (e) {}
+
+      window.syncQaafLangAndStrictUI();
+      if (typeof syncRegionalPromoBar === 'function') syncRegionalPromoBar();
+      if (typeof window.syncPinDisplays === 'function') window.syncPinDisplays();
+      if (typeof window.refreshSidebarUI === 'function') window.refreshSidebarUI();
+      if (!options.skipRender) {
+        if (typeof window.renderVideosNow === 'function') window.renderVideosNow();
+        else if (typeof renderVideos === 'function') renderVideos();
+      }
+    };
+
+    function logoutAccount() {
+      if (currentUserEmail && typeof window.saveUserPersonalDataToCloud === 'function') {
+        try { window.saveUserPersonalDataToCloud(); } catch (e) {}
+      }
+      if (window.__qaafCloudSaveTimer) {
+        clearTimeout(window.__qaafCloudSaveTimer);
+        window.__qaafCloudSaveTimer = null;
+      }
+      currentUserEmail = '';
+      localStorage.removeItem('qaaf_user_email');
+      localStorage.removeItem('qaaf_admin_verified_v3');
+      if (typeof window.resetActiveUserPersonalState === 'function') {
+        window.resetActiveUserPersonalState({ keepUserEmail: false });
+      }
+      syncAccountUI();
+    }
     function openAdminModal() {
       renderAdminFlaggedQueue(); renderAdminParentRequests();
       adminLoadRegionPromo('GLOBAL');
@@ -1558,12 +1970,13 @@ const globalLanguagesList = [
       if (val === '__custom__') { document.getElementById('customContentLangBox').classList.remove('hidden'); return; }
       var cBox = document.getElementById('customContentLangBox');
       if (cBox) cBox.classList.add('hidden');
-      preferredContentLang = val || 'en';
+      preferredContentLang = String(val || 'en').trim().toLowerCase() || 'en';
       window.preferredContentLang = preferredContentLang;
       localStorage.setItem('qaaf_preferred_content_lang', preferredContentLang);
       const found = globalLanguagesList.find(l => l.code === preferredContentLang);
       var sCode = document.getElementById('shortLangCode');
       if (sCode) sCode.innerText = found ? found.short : preferredContentLang.toUpperCase().slice(0, 2);
+      if (typeof window.scheduleSaveUserPersonalDataToCloud === 'function') window.scheduleSaveUserPersonalDataToCloud();
       syncRegionalPromoBar();
       renderVideos();
       window.translateAllQaafWebsiteText(currentAppUILang);
@@ -1891,15 +2304,30 @@ const globalLanguagesList = [
 
 
     function toggleFavoriteVideo(videoId, event) {
-      event.stopPropagation();
-      if (favoriteVideoIds.includes(videoId)) favoriteVideoIds = favoriteVideoIds.filter(id => id !== videoId);
-      else favoriteVideoIds.push(videoId);
+      if (event && event.stopPropagation) event.stopPropagation();
+      const wasFav = favoriteVideoIds.includes(videoId);
+      if (wasFav) favoriteVideoIds = favoriteVideoIds.filter(id => id !== videoId);
+      else {
+        favoriteVideoIds.push(videoId);
+        const favVid = (videosData || []).find(v => v && v.id === videoId);
+        if (favVid && typeof window.recordVideoInterestBoost === 'function') {
+          window.recordVideoInterestBoost(favVid, 5);
+        }
+      }
       localStorage.setItem('qaaf_favorites', JSON.stringify(favoriteVideoIds));
+      if (typeof window.scheduleSaveUserPersonalDataToCloud === 'function') window.scheduleSaveUserPersonalDataToCloud();
       renderVideos();
     }
 
     function setSortFilter(sortType) { currentSortFilter = sortType; renderVideos(); }
-    function toggleStrictLanguage() { strictLanguageOnly = document.getElementById('strictLangToggle').checked; renderVideos(); }
+    function toggleStrictLanguage() {
+      const el = document.getElementById('strictLangToggle');
+      strictLanguageOnly = !!(el && el.checked);
+      window.strictLanguageOnly = strictLanguageOnly;
+      localStorage.setItem('qaaf_strict_lang_only', strictLanguageOnly ? 'true' : 'false');
+      if (typeof window.scheduleSaveUserPersonalDataToCloud === 'function') window.scheduleSaveUserPersonalDataToCloud();
+      renderVideos();
+    }
     function filterCategory(cat) { currentCategory = cat; renderVideos(); }
     function switchKidsTab(tab) {
       document.getElementById('videosSection').classList.toggle('hidden', tab !== 'videos');
@@ -2434,17 +2862,27 @@ const globalLanguagesList = [
     }
 
     function parentToggleAllowVideo(videoId) {
-      if (blockedVideoIds.includes(videoId)) blockedVideoIds = blockedVideoIds.filter(id => id !== videoId);
-      else blockedVideoIds.push(videoId);
-      localStorage.setItem('qaaf_blocked_videos', JSON.stringify(blockedVideoIds));
+      if (!Array.isArray(window.parentBlockedVideoIds)) window.parentBlockedVideoIds = [];
+      if (window.parentBlockedVideoIds.includes(videoId)) {
+        window.parentBlockedVideoIds = window.parentBlockedVideoIds.filter(id => id !== videoId);
+      } else {
+        window.parentBlockedVideoIds.push(videoId);
+      }
+      localStorage.setItem('qaaf_parent_blocked_videos', JSON.stringify(window.parentBlockedVideoIds));
+      if (typeof window.scheduleSaveUserPersonalDataToCloud === 'function') window.scheduleSaveUserPersonalDataToCloud();
       renderVideos();
       renderParentGameControls();
     }
 
     function parentToggleChannelBan(channelName) {
-      if (bannedChannels.includes(channelName)) bannedChannels = bannedChannels.filter(c => c !== channelName);
-      else bannedChannels.push(channelName);
-      localStorage.setItem('qaaf_banned_channels', JSON.stringify(bannedChannels));
+      if (!Array.isArray(window.parentBlockedChannels)) window.parentBlockedChannels = [];
+      if (window.parentBlockedChannels.includes(channelName)) {
+        window.parentBlockedChannels = window.parentBlockedChannels.filter(c => c !== channelName);
+      } else {
+        window.parentBlockedChannels.push(channelName);
+      }
+      localStorage.setItem('qaaf_parent_blocked_channels', JSON.stringify(window.parentBlockedChannels));
+      if (typeof window.scheduleSaveUserPersonalDataToCloud === 'function') window.scheduleSaveUserPersonalDataToCloud();
       renderVideos();
       renderParentGameControls();
     }
@@ -2455,11 +2893,13 @@ const globalLanguagesList = [
     }
 
     function parentResetAllChannels() {
-      blockedVideoIds = [];
-      bannedChannels = [];
-      videosData = [...defaultInitialVideos];
-      
-      qaafCloudSync.pushState('Reset to Clean Default Channels');
+      window.parentBlockedVideoIds = [];
+      window.parentBlockedChannels = [];
+      window.parentAllowedChannels = [];
+      localStorage.setItem('qaaf_parent_blocked_videos', '[]');
+      localStorage.setItem('qaaf_parent_blocked_channels', '[]');
+      localStorage.setItem('qaaf_parent_allowed_channels', '[]');
+      if (typeof window.scheduleSaveUserPersonalDataToCloud === 'function') window.scheduleSaveUserPersonalDataToCloud();
       renderVideos();
       renderParentGameControls();
     }
@@ -2479,29 +2919,40 @@ const globalLanguagesList = [
       const chList = document.getElementById('parentChannelsFilterList');
       if (chList) {
         chList.innerHTML = '';
-        videosData.slice(0, 25).forEach(v => { const isVideoBlocked = blockedVideoIds.includes(v.id);
-          const isChanBanned = bannedChannels.includes(v.channel);
-          const isAllowed = !isVideoBlocked && !isChanBanned;
-          const safeChannel = v.channel.replace(/'/g, "\\'");
-          chList.innerHTML += `
-            <div class="bg-black/60 border ${isAllowed ? 'border-slate-800' : 'border-rose-500/50'} p-2 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div class="min-w-0 flex-1">
-                <p class="font-bold text-white truncate">${v.title}</p>
-                <p class="text-[10px] text-slate-400">Channel: <strong class="text-slate-200">${v.channel}</strong> (${v.lang.toUpperCase()})</p>
-              </div>
-              <div class="flex flex-wrap items-center gap-1 shrink-0">
-                <button onclick="parentToggleKidsSafe('${v.id}')" class="px-2 py-1 rounded text-[10px] font-bold ${v.kidsSafe ? 'bg-sky-600/30 border border-sky-400 text-sky-300' : 'bg-slate-800 text-slate-400'}">
-                  ${v.kidsSafe ? '🧒 Kids Allowed' : '👨‍👩‍👧 Family Only'}
-                </button>
-                <button onclick="parentToggleAllowVideo('${v.id}')" class="px-2 py-1 rounded text-[10px] font-bold ${!isVideoBlocked ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">
-                  ${!isVideoBlocked ? '✅ Allowed' : '🚫 Not Allowed'}
-                </button>
-                <button onclick="parentToggleChannelBan('${safeChannel}')" class="px-2 py-1 rounded text-[10px] font-bold ${!isChanBanned ? 'bg-slate-700 hover:bg-rose-700 text-slate-200' : 'bg-rose-700 text-white'}">
-                  ${!isChanBanned ? '⛔ Ban Channel' : '✅ Unban'}
-                </button>
-              </div>
-            </div>`;
+        const pBlockedCh = new Set(window.parentBlockedChannels || []);
+        const gBannedCh = new Set(bannedChannels || []);
+        const channelMap = new Map();
+        (videosData || []).forEach(v => {
+          if (!v || !v.channel) return;
+          if (!channelMap.has(v.channel)) {
+            channelMap.set(v.channel, { channel: v.channel, count: 0, langs: new Set(), hasKidsSafe: false });
+          }
+          const entry = channelMap.get(v.channel);
+          entry.count += 1;
+          if (v.lang) entry.langs.add(String(v.lang).toUpperCase());
+          if (v.kidsSafe && v.audienceMode !== 'family_only' && v.category !== 'bayan') entry.hasKidsSafe = true;
         });
+
+        Array.from(channelMap.values())
+          .filter(chObj => !gBannedCh.has(chObj.channel))
+          .sort((a, b) => a.channel.localeCompare(b.channel))
+          .forEach(chObj => {
+            const isChanBlocked = pBlockedCh.has(chObj.channel);
+            const safeChannel = chObj.channel.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            const langsTxt = Array.from(chObj.langs).slice(0, 3).join(', ') || 'GLOBAL';
+            chList.innerHTML += `
+              <div class="bg-black/60 border ${!isChanBlocked ? 'border-slate-800' : 'border-rose-500/50'} p-2 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <p class="font-bold text-white truncate">${chObj.channel}</p>
+                  <p class="text-[10px] text-slate-400">${chObj.count} video(s) • ${langsTxt} • ${chObj.hasKidsSafe ? '🧒 Kids Compatible' : '👨‍👩‍👧 Family Only'}</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-1 shrink-0">
+                  <button onclick="parentToggleChannelBan('${safeChannel}')" class="px-2.5 py-1 rounded text-[10px] font-bold ${!isChanBlocked ? 'bg-emerald-600/80 hover:bg-rose-700 text-white' : 'bg-rose-700 hover:bg-emerald-600 text-white'}">
+                    ${!isChanBlocked ? '✅ Allowed (Tap to Block)' : '🚫 Blocked (Tap to Allow)'}
+                  </button>
+                </div>
+              </div>`;
+          });
       }
     }
 

@@ -372,6 +372,9 @@
     } else {
       localStorage.setItem("qaaf_parent_multi_playlists", JSON.stringify(window.parentPlaylists));
     }
+    if (typeof window.scheduleSaveUserPersonalDataToCloud === "function") {
+      window.scheduleSaveUserPersonalDataToCloud();
+    }
   };
   window.getActiveHistory = function() {
     return isKidsLocked ? window.kidsHistoryIds : window.parentHistoryIds;
@@ -388,10 +391,21 @@
     if (!videoId) return;
     if (isKidsLocked) {
       window.kidsHistoryIds = [videoId].concat(window.kidsHistoryIds.filter(function(id) { return id !== videoId; })).slice(0, 80);
+      if (typeof kidsWatchedIds !== "undefined") kidsWatchedIds = window.kidsHistoryIds.slice();
       localStorage.setItem("qaaf_kids_history", JSON.stringify(window.kidsHistoryIds));
+      localStorage.setItem("qaaf_kids_watched", JSON.stringify(window.kidsHistoryIds));
     } else {
       window.parentHistoryIds = [videoId].concat(window.parentHistoryIds.filter(function(id) { return id !== videoId; })).slice(0, 80);
+      if (typeof parentWatchedIds !== "undefined") parentWatchedIds = window.parentHistoryIds.slice();
       localStorage.setItem("qaaf_parent_history", JSON.stringify(window.parentHistoryIds));
+      localStorage.setItem("qaaf_parent_watched", JSON.stringify(window.parentHistoryIds));
+    }
+    var watchedVid = (videosData || []).find(function(v) { return v && v.id === videoId; });
+    if (watchedVid && typeof window.recordVideoInterestBoost === "function") {
+      window.recordVideoInterestBoost(watchedVid, 3);
+    }
+    if (typeof window.scheduleSaveUserPersonalDataToCloud === "function") {
+      window.scheduleSaveUserPersonalDataToCloud();
     }
     refreshSidebarUI();
   };
@@ -401,10 +415,17 @@
     if (!confirm("Clear all " + modeLabel + " Watch History?")) return;
     if (isKidsLocked) {
       window.kidsHistoryIds = [];
+      if (typeof kidsWatchedIds !== "undefined") kidsWatchedIds = [];
       localStorage.setItem("qaaf_kids_history", "[]");
+      localStorage.setItem("qaaf_kids_watched", "[]");
     } else {
       window.parentHistoryIds = [];
+      if (typeof parentWatchedIds !== "undefined") parentWatchedIds = [];
       localStorage.setItem("qaaf_parent_history", "[]");
+      localStorage.setItem("qaaf_parent_watched", "[]");
+    }
+    if (typeof window.scheduleSaveUserPersonalDataToCloud === "function") {
+      window.scheduleSaveUserPersonalDataToCloud();
     }
     refreshSidebarUI();
     renderVideos();
@@ -682,7 +703,10 @@
       var ordered = [];
       targetIds.forEach(function(id) {
         var found = backupVids.find(function(v) { return v.id === id; });
-        if (found && (!isKidsLocked || found.kidsSafe) && blockedVideoIds.indexOf(found.id) === -1 && bannedChannels.indexOf(found.channel) === -1) {
+        var allowed = found && (typeof window.isQaafVideoAllowedInCurrentMode === "function"
+          ? window.isQaafVideoAllowedInCurrentMode(found)
+          : ((!isKidsLocked || (found.kidsSafe && found.audienceMode !== "family_only" && found.category !== "bayan")) && blockedVideoIds.indexOf(found.id) === -1 && bannedChannels.indexOf(found.channel) === -1));
+        if (allowed) {
           ordered.push(found);
         }
       });
@@ -4847,9 +4871,12 @@
   // Override Priority Score so Kids Preferred, Kids+Family, and Family Only rank properly
   window.getModePriorityScore = function(video) {
     var score = 0;
-    if (video.lang === preferredContentLang || video.lang === "global" || video.universalQuran) score += 55;
+    var pLang = (typeof window.getQaafPreferredLang === "function") ? window.getQaafPreferredLang() : String(window.preferredContentLang || preferredContentLang || "en").toLowerCase();
+    var vLang = String((video && video.lang) || "global").toLowerCase();
+    if (vLang === pLang || vLang === "global" || (video && video.universalQuran)) score += 55;
     if (isKidsLocked) {
-      if (video.audienceMode === "kids_preferred" || video.category === "kids_cartoon" || video.category === "kids_tarbiyah") score += 45;
+      if (video.audienceMode === "kids_preferred") score += 70;
+      else if (video.category === "kids_cartoon" || video.category === "kids_tarbiyah") score += 55;
       else if (video.audienceMode === "both_family_kids" || video.category === "quran" || video.category === "naat" || video.category === "tarbiyah") score += 30;
     } else {
       if (video.audienceMode === "family_only" || video.category === "bayan") score += 40;
@@ -5302,23 +5329,31 @@
       }
       for (var j = 0; j < allowedOrderIds.length; j++) {
         var vf = byIdMap.get(allowedOrderIds[j]);
-        if (vf && !blockedSet.has(vf.id) && !bannedSet.has(vf.channel) && (!isKidsLocked || vf.kidsSafe)) {
+        var vfAllowed = vf && (typeof window.isQaafVideoAllowedInCurrentMode === "function"
+          ? window.isQaafVideoAllowedInCurrentMode(vf)
+          : (!blockedSet.has(vf.id) && !bannedSet.has(vf.channel) && (!isKidsLocked || (vf.kidsSafe && vf.audienceMode !== "family_only" && vf.category !== "bayan"))));
+        if (vfAllowed) {
           allFiltered.push(vf);
         }
       }
     } else if (rawSearch) {
-      var prefLangSearch = String(window.preferredContentLang || preferredContentLang || "en").toLowerCase();
+      var prefLangSearch = (typeof window.getQaafPreferredLang === "function") ? window.getQaafPreferredLang() : String(window.preferredContentLang || preferredContentLang || "en").trim().toLowerCase();
+      var strictSearchOn = (typeof window.isQaafStrictLang === "function") ? window.isQaafStrictLang() : !!strictLanguageOnly;
       var scorerFn = typeof window.qaafScoreSearchMatch === "function" ? window.qaafScoreSearchMatch : null;
       var safePool = [];
       var strongMatches = [];
 
       for (var ks = 0; ks < sourceList.length; ks++) {
         var vs = sourceList[ks];
-        if (!vs || !vs.ytId) continue;
-        if (blockedSet.has(vs.id) || blockedSet.has(vs.ytId)) continue;
-        if (bannedSet.has(vs.channel)) continue;
-        // KIDS MODE SAFETY: never allow family_only (!kidsSafe) videos into search or fallback pool
-        if (isKidsLocked && !vs.kidsSafe) continue;
+        if (typeof window.isQaafVideoAllowedInCurrentMode === "function") {
+          if (!window.isQaafVideoAllowedInCurrentMode(vs)) continue;
+        } else {
+          if (!vs || !vs.ytId) continue;
+          if (blockedSet.has(vs.id) || blockedSet.has(vs.ytId)) continue;
+          if (bannedSet.has(vs.channel)) continue;
+          if (isKidsLocked && (!vs.kidsSafe || vs.audienceMode === "family_only" || vs.category === "bayan")) continue;
+        }
+        if (strictSearchOn && typeof window.doesVideoMatchStrictLang === "function" && !window.doesVideoMatchStrictLang(vs, prefLangSearch)) continue;
 
         var sc = scorerFn ? scorerFn(vs, rawSearchDisplay) : (window.qaafMatchesSearchQuery(vs, rawSearch) ? 100 : 0);
         var entry = { video: vs, score: sc };
@@ -5370,12 +5405,17 @@
         }
       }
     } else {
+      var prefLangNow = (typeof window.getQaafPreferredLang === "function") ? window.getQaafPreferredLang() : String(window.preferredContentLang || preferredContentLang || "en").trim().toLowerCase();
       for (var k = 0; k < sourceList.length; k++) {
         var v = sourceList[k];
-        if (!v || !v.ytId) continue;
-        if (blockedSet.has(v.id) || blockedSet.has(v.ytId)) continue;
-        if (bannedSet.has(v.channel)) continue;
-        if (isKidsLocked && !v.kidsSafe) continue;
+        if (typeof window.isQaafVideoAllowedInCurrentMode === "function") {
+          if (!window.isQaafVideoAllowedInCurrentMode(v)) continue;
+        } else {
+          if (!v || !v.ytId) continue;
+          if (blockedSet.has(v.id) || blockedSet.has(v.ytId)) continue;
+          if (bannedSet.has(v.channel)) continue;
+          if (isKidsLocked && (!v.kidsSafe || v.audienceMode === "family_only" || v.category === "bayan")) continue;
+        }
 
         if (selCh !== "ALL" && v.channel !== selCh) continue;
         if (currentCategory !== "all") {
@@ -5385,7 +5425,12 @@
             continue;
           }
         }
-        if (strictLanguageOnly && v.lang !== preferredContentLang && v.lang !== "global" && !v.universalQuran) continue;
+        if (typeof window.doesVideoMatchStrictLang === "function") {
+          if (!window.doesVideoMatchStrictLang(v, prefLangNow)) continue;
+        } else if (strictLanguageOnly) {
+          var vLangChk = String(v.lang || "global").trim().toLowerCase();
+          if (vLangChk !== prefLangNow && vLangChk !== "global" && !v.universalQuran) continue;
+        }
         if (currentSortFilter === "favorites" && !favSet.has(v.id)) continue;
         allFiltered.push(v);
       }
@@ -5395,12 +5440,11 @@
       } else if (currentSortFilter === "viewed") {
         allFiltered.sort(function(a, b) { return (b.views || 0) - (a.views || 0); });
       } else {
-        var prefLangNow = String(window.preferredContentLang || preferredContentLang || "en").toLowerCase();
         allFiltered.sort(function(a, b) {
           var la = String((a && a.lang) || "global").toLowerCase();
           var lb = String((b && b.lang) || "global").toLowerCase();
-          var sa = (la === prefLangNow) ? 0 : (la === "global" ? 1 : 2);
-          var sb = (lb === prefLangNow) ? 0 : (lb === "global" ? 1 : 2);
+          var sa = (la === prefLangNow) ? 0 : ((la === "global" || (a && a.universalQuran)) ? 1 : 2);
+          var sb = (lb === prefLangNow) ? 0 : ((lb === "global" || (b && b.universalQuran)) ? 1 : 2);
           if (sa !== sb) return sa - sb;
           return (typeof getModePriorityScore === "function") ? (getModePriorityScore(b) - getModePriorityScore(a)) : 0;
         });
@@ -5415,75 +5459,84 @@
       else regularVideos.push(item);
     }
 
-    // YOUTUBE-STYLE SMART DIVERSE INTERLEAVER (1 VIDEO PER CHANNEL PER ROUND + FAVORITES & PREFERRED LANG BOOST)
+    // YOUTUBE-STYLE AFFINITY-AWARE SMART DIVERSE INTERLEAVER (1 VIDEO PER CHANNEL PER ROUND + WEIGHTED INTEREST PROFILE + KIDS PRIORITY)
     if (selCh === "ALL" && !rawSearch && currentSortFilter === "default" && allowedOrderIds === null) {
-      var prefLangCode = String(window.preferredContentLang || preferredContentLang || "en").toLowerCase();
-      var histArr = (typeof getActiveHistory === "function") ? (getActiveHistory() || []) : [];
-      var histSetLocal = new Set(histArr);
-      var likedChSet = new Set();
-      var likedCatSet = new Set();
+      var prefLangCode = (typeof window.getQaafPreferredLang === "function") ? window.getQaafPreferredLang() : String(window.preferredContentLang || preferredContentLang || "en").trim().toLowerCase();
+      var affinity = (typeof window.buildUserAffinityProfile === "function")
+        ? window.buildUserAffinityProfile(sourceList)
+        : { channelScore: {}, categoryScore: {}, topicScore: {}, watchedSet: new Set(), favSet: favSet };
 
-      (sourceList || []).forEach(function(v) {
-        if (!v) return;
-        if (favSet.has(v.id) || histSetLocal.has(v.id)) {
-          if (v.channel) likedChSet.add(v.channel);
-          if (v.category) likedCatSet.add(v.category);
-        }
-      });
+      function getLangTier(vObj) {
+        var vl = String((vObj && vObj.lang) || "global").trim().toLowerCase();
+        if (vl === prefLangCode) return 2;
+        if (vl === "global" || (vObj && vObj.universalQuran)) return 1;
+        return 0;
+      }
+
+      function isKidsPrefItem(vObj) {
+        return !!(isKidsLocked && vObj && (vObj.audienceMode === "kids_preferred" || vObj.category === "kids_cartoon" || vObj.category === "kids_tarbiyah"));
+      }
 
       function interleaveByChannelSmart(arr) {
         if (!arr || arr.length <= 1) return arr;
+        var maxGlobalCreated = 0;
+        for (var gi = 0; gi < arr.length; gi++) {
+          var gc = Number(arr[gi] && arr[gi].createdAt) || 0;
+          if (gc > maxGlobalCreated) maxGlobalCreated = gc;
+        }
+
         var bucketsMap = new Map();
         arr.forEach(function(v, idx) {
           var ch = (v && v.channel) ? v.channel : "General";
           if (!bucketsMap.has(ch)) bucketsMap.set(ch, []);
-          var vLang = String(v.lang || "global").toLowerCase();
-          var langScore = (vLang === prefLangCode) ? 100 : ((vLang === "global" || v.universalQuran) ? 50 : 0);
-          var favBonus = favSet.has(v.id) ? 35 : (likedChSet.has(ch) ? 20 : 0);
-          var catBonus = likedCatSet.has(v.category) ? 15 : 0;
-          var watchedPenalty = histSetLocal.has(v.id) ? -25 : 0;
-          var totalScore = langScore + favBonus + catBonus + watchedPenalty;
+          var totalScore = (typeof window.scoreVideoPersonalAffinity === "function")
+            ? window.scoreVideoPersonalAffinity(v, affinity, prefLangCode, isKidsLocked, maxGlobalCreated)
+            : 0;
           bucketsMap.get(ch).push({
             video: v,
             score: totalScore,
-            createdAt: v.createdAt || 0,
+            langTier: getLangTier(v),
+            kidsPref: isKidsPrefItem(v) ? 1 : 0,
+            createdAt: Number(v.createdAt) || 0,
             origIdx: idx
           });
         });
 
         var chBuckets = [];
         bucketsMap.forEach(function(list, chName) {
-          // Sort inside each channel: newest & highest interest first
+          // Sort inside each channel: personalized score first, then newest, then original order
           list.sort(function(a, b) {
             if (b.score !== a.score) return b.score - a.score;
             if (b.createdAt !== a.createdAt) return b.createdAt - a.createdAt;
             return a.origIdx - b.origIdx;
           });
           var maxCreated = 0;
-          var bestLangScore = 0;
+          var prefMatchCount = 0;
           list.forEach(function(x) {
             if (x.createdAt > maxCreated) maxCreated = x.createdAt;
-            var vl = String(x.video.lang || "global").toLowerCase();
-            var ls = (vl === prefLangCode) ? 2 : (vl === "global" ? 1 : 0);
-            if (ls > bestLangScore) bestLangScore = ls;
+            if (x.langTier >= 1) prefMatchCount++;
           });
+          var topItem = list[0];
           chBuckets.push({
             channel: chName,
             items: list,
-            bestLangScore: bestLangScore,
-            isLikedCh: likedChSet.has(chName) ? 1 : 0,
+            bestLangScore: topItem ? topItem.langTier : 0,
+            prefRatio: list.length ? (prefMatchCount / list.length) : 0,
+            isKidsPrefTop: topItem ? topItem.kidsPref : 0,
+            topScore: topItem ? topItem.score : 0,
             maxCreated: maxCreated
           });
         });
 
-        // Sort channels: Preferred language first, then newest uploaded channel (#1 gets top spot), then liked channels
+        // Sort channel buckets by: Top item's language tier -> Kids Preferred priority (in Kids Mode) -> Top personalized score -> Freshness tie-breaker
         chBuckets.sort(function(a, b) {
           if (b.bestLangScore !== a.bestLangScore) return b.bestLangScore - a.bestLangScore;
-          if (b.maxCreated !== a.maxCreated) return b.maxCreated - a.maxCreated;
-          return b.isLikedCh - a.isLikedCh;
+          if (isKidsLocked && b.isKidsPrefTop !== a.isKidsPrefTop) return b.isKidsPrefTop - a.isKidsPrefTop;
+          if (Math.abs(b.topScore - a.topScore) > 0.001) return b.topScore - a.topScore;
+          return b.maxCreated - a.maxCreated;
         });
 
-        // Strict Round-Robin: Pick ONLY 1 video from each channel in Round 1, then 1 from each in Round 2, etc.
+        // Tiered Round-Robin: strictly 1 video per channel per round, AND per-round tier sorting prevents mixed-language channel off-language leakage in Round 2+
         var interleaved = [];
         var maxDepth = 0;
         chBuckets.forEach(function(b) {
@@ -5491,13 +5544,23 @@
         });
 
         for (var r = 0; r < maxDepth; r++) {
+          var roundEntries = [];
           for (var c = 0; c < chBuckets.length; c++) {
-            // Rotate starting channel slightly after Round 0 so rows look super varied like YouTube
-            var rotIdx = (r === 0) ? c : ((c + r) % chBuckets.length);
-            var bObj = chBuckets[rotIdx];
+            var bObj = chBuckets[c];
             if (r < bObj.items.length) {
-              interleaved.push(bObj.items[r].video);
+              var it = bObj.items[r];
+              roundEntries.push({ item: it, channelIdx: c });
             }
+          }
+          roundEntries.sort(function(a, b) {
+            if (b.item.langTier !== a.item.langTier) return b.item.langTier - a.item.langTier;
+            if (isKidsLocked && b.item.kidsPref !== a.item.kidsPref) return b.item.kidsPref - a.item.kidsPref;
+            if (r === 0) return a.channelIdx - b.channelIdx;
+            if (Math.abs(b.item.score - a.item.score) > 0.001) return b.item.score - a.item.score;
+            return a.channelIdx - b.channelIdx;
+          });
+          for (var re = 0; re < roundEntries.length; re++) {
+            interleaved.push(roundEntries[re].item.video);
           }
         }
         return interleaved;
@@ -5572,7 +5635,9 @@
     var catKey = (typeof currentCategory !== "undefined" && currentCategory) ? currentCategory : "all";
     var sortKey = (typeof currentSortFilter !== "undefined" && currentSortFilter) ? currentSortFilter : "default";
     var strictKey = (typeof strictLanguageOnly !== "undefined" && strictLanguageOnly) ? 1 : 0;
-    var renderKey = displayed.map(function(v) { return v.id; }).join(",") + "|" + favSet.size + "|" + plVidSet.size + "|" + (window.qaafSelectedChannel || "ALL") + "|" + (isKidsLocked ? 1 : 0) + "|q:" + rawSearch + "|fb:" + (isFallbackSearch ? 1 : 0) + "|cat:" + catKey + "|sort:" + sortKey + "|sl:" + strictKey + "|sh:" + shortVideos.length;
+    var langKey = (typeof window.getQaafPreferredLang === "function") ? window.getQaafPreferredLang() : String(window.preferredContentLang || preferredContentLang || "en").toLowerCase();
+    var histLenKey = (typeof getActiveHistory === "function" && Array.isArray(getActiveHistory())) ? getActiveHistory().length : 0;
+    var renderKey = displayed.map(function(v) { return v.id; }).join(",") + "|" + favSet.size + "|" + plVidSet.size + "|" + (window.qaafSelectedChannel || "ALL") + "|" + (isKidsLocked ? 1 : 0) + "|q:" + rawSearch + "|fb:" + (isFallbackSearch ? 1 : 0) + "|cat:" + catKey + "|sort:" + sortKey + "|sl:" + strictKey + "|lg:" + langKey + "|hl:" + histLenKey + "|sh:" + shortVideos.length;
     var searchChanged = (grid.dataset.qaafLastSearch || "") !== rawSearch;
 
     if (regularVideos.length === 0 && shortVideos.length === 0) {
@@ -5716,8 +5781,12 @@
     var chVerMap = new Map();
 
     (videosData || []).forEach(function(v) {
-      if (!v || !v.channel || blockedSet.has(v.id) || bannedSet.has(v.channel)) return;
-      if (isKidsLocked && !v.kidsSafe) return;
+      if (typeof window.isQaafVideoAllowedInCurrentMode === "function") {
+        if (!window.isQaafVideoAllowedInCurrentMode(v) || !v.channel) return;
+      } else {
+        if (!v || !v.channel || blockedSet.has(v.id) || bannedSet.has(v.channel)) return;
+        if (isKidsLocked && (!v.kidsSafe || v.audienceMode === "family_only" || v.category === "bayan")) return;
+      }
       countsMap.set(v.channel, (countsMap.get(v.channel) || 0) + 1);
       if (verChSet.has(v.channel) || v.channelVerified) chVerMap.set(v.channel, true);
     });
@@ -5757,6 +5826,9 @@
   window.pickChannelFromTopBar = function(chName, ev) {
     if (ev) ev.stopPropagation();
     window.qaafSelectedChannel = chName || "ALL";
+    if (chName && chName !== "ALL" && typeof window.recordQaafChannelTap === "function") {
+      window.recordQaafChannelTap(chName);
+    }
     window.qaafGridPageLimit = 24;
     var pop = document.getElementById("allChannelsDropdownPopup");
     if (pop) pop.classList.add("hidden");
@@ -5766,6 +5838,9 @@
 
   window.selectChannelFilter = function(chName) {
     window.qaafSelectedChannel = chName || "ALL";
+    if (chName && chName !== "ALL" && typeof window.recordQaafChannelTap === "function") {
+      window.recordQaafChannelTap(chName);
+    }
     window.qaafGridPageLimit = 24;
     updateAllChannelsButtonLabel();
     window.renderVideosNow();
@@ -5777,6 +5852,9 @@
       currentCategory = "all";
     } else {
       currentCategory = cat;
+      if (typeof window.recordQaafCategoryTap === "function") {
+        window.recordQaafCategoryTap(cat);
+      }
       var pop = document.getElementById("allChannelsDropdownPopup");
       if (pop) pop.classList.add("hidden");
     }
@@ -6187,8 +6265,12 @@
     var chVerMap = new Map();
 
     (videosData || []).forEach(function(v) {
-      if (!v || !v.channel || blockedSet.has(v.id) || bannedSet.has(v.channel)) return;
-      if (isKidsLocked && !v.kidsSafe) return;
+      if (typeof window.isQaafVideoAllowedInCurrentMode === "function") {
+        if (!window.isQaafVideoAllowedInCurrentMode(v) || !v.channel) return;
+      } else {
+        if (!v || !v.channel || blockedSet.has(v.id) || bannedSet.has(v.channel)) return;
+        if (isKidsLocked && (!v.kidsSafe || v.audienceMode === "family_only" || v.category === "bayan")) return;
+      }
       countsMap.set(v.channel, (countsMap.get(v.channel) || 0) + 1);
       if (verChSet.has(v.channel) || v.channelVerified) chVerMap.set(v.channel, true);
     });
@@ -6270,6 +6352,9 @@
     }
     window.qaafActiveSearchQuery = "";
     window.qaafSelectedChannel = chName || "ALL";
+    if (chName && chName !== "ALL" && typeof window.recordQaafChannelTap === "function") {
+      window.recordQaafChannelTap(chName);
+    }
     currentCategory = "all";
     window.qaafGridPageLimit = 24;
     window.renderVideosNow();
@@ -6293,7 +6378,8 @@
 
     var blockedSet = new Set(blockedVideoIds || []);
     var bannedSet = new Set(bannedChannels || []);
-    var prefLangDrop = String(window.preferredContentLang || preferredContentLang || "en").toLowerCase();
+    var prefLangDrop = (typeof window.getQaafPreferredLang === "function") ? window.getQaafPreferredLang() : String(window.preferredContentLang || preferredContentLang || "en").trim().toLowerCase();
+    var strictDropOn = (typeof window.isQaafStrictLang === "function") ? window.isQaafStrictLang() : !!strictLanguageOnly;
     var vidScorer = typeof window.qaafScoreSearchMatch === "function" ? window.qaafScoreSearchMatch : null;
     var txtScorer = typeof window.qaafScoreTextMatch === "function" ? window.qaafScoreTextMatch : null;
 
@@ -6304,9 +6390,13 @@
     var list = videosData || [];
     for (var i = 0; i < list.length; i++) {
       var v = list[i];
-      if (!v || !v.ytId || blockedSet.has(v.id) || blockedSet.has(v.ytId) || bannedSet.has(v.channel)) continue;
-      // KIDS MODE SAFETY: strictly filter out non-kidsSafe videos
-      if (isKidsLocked && !v.kidsSafe) continue;
+      if (typeof window.isQaafVideoAllowedInCurrentMode === "function") {
+        if (!window.isQaafVideoAllowedInCurrentMode(v)) continue;
+      } else {
+        if (!v || !v.ytId || blockedSet.has(v.id) || blockedSet.has(v.ytId) || bannedSet.has(v.channel)) continue;
+        if (isKidsLocked && (!v.kidsSafe || v.audienceMode === "family_only" || v.category === "bayan")) continue;
+      }
+      if (strictDropOn && typeof window.doesVideoMatchStrictLang === "function" && !window.doesVideoMatchStrictLang(v, prefLangDrop)) continue;
 
       if (v.channel) {
         var chSc = txtScorer ? txtScorer(v.channel, q) : (v.channel.toLowerCase().indexOf(q.toLowerCase()) !== -1 ? 100 : 0);

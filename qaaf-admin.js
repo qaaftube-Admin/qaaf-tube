@@ -1044,8 +1044,11 @@
     localStorage.setItem('qaaf_parent_recovery_secret', recWord);
 
     localStorage.removeItem('qaaf_admin_verified_v3');
-    currentUserEmail = userKey;
+    if (typeof window.setQaafCurrentUser === 'function') window.setQaafCurrentUser(userKey);
+    else currentUserEmail = userKey;
+    if (typeof window.resetActiveUserPersonalState === 'function') window.resetActiveUserPersonalState({ keepUserEmail: true });
     localStorage.setItem('qaaf_user_email', currentUserEmail);
+    if (typeof window.saveUserPersonalDataToCloud === 'function') window.saveUserPersonalDataToCloud();
     syncAccountUI();
     closeAccountModal();
     if (window.syncQaafUsersWithCloudNow) window.syncQaafUsersWithCloudNow(false);
@@ -1093,8 +1096,12 @@
     }
 
     localStorage.removeItem('qaaf_admin_verified_v3');
-    currentUserEmail = lowerU;
+    if (typeof window.setQaafCurrentUser === 'function') window.setQaafCurrentUser(lowerU);
+    else currentUserEmail = lowerU;
     localStorage.setItem('qaaf_user_email', currentUserEmail);
+    if (typeof window.restoreUserPersonalDataFromCloud === 'function') {
+      window.restoreUserPersonalDataFromCloud(lowerU);
+    }
     syncAccountUI();
     closeAccountModal();
   };
@@ -3001,13 +3008,17 @@
     const savedVideos = [...videosData];
 
     currentCategory = 'all';
-    strictLanguageOnly = false;
 
     const tokens = expandQueryTokens(q);
     const matchedList = videosData.filter(v => {
-      if (blockedVideoIds.includes(v.id)) return false;
-      if (bannedChannels.includes(v.channel)) return false;
-      if (isKidsLocked && !v.kidsSafe) return false;
+      if (typeof window.isQaafVideoAllowedInCurrentMode === 'function') {
+        if (!window.isQaafVideoAllowedInCurrentMode(v)) return false;
+      } else {
+        if (blockedVideoIds.includes(v.id)) return false;
+        if (bannedChannels.includes(v.channel)) return false;
+        if (isKidsLocked && (!v.kidsSafe || v.audienceMode === 'family_only' || v.category === 'bayan')) return false;
+      }
+      if (typeof window.doesVideoMatchStrictLang === 'function' && !window.doesVideoMatchStrictLang(v)) return false;
       return matchesVideoSmart(v, q, tokens);
     });
 

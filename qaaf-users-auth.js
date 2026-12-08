@@ -73,7 +73,12 @@
         if (u && typeof u === "object") {
           var realKey = String(u.userKey || u.email || u.username || k).trim().toLowerCase();
           if (realKey) {
-            mergedMap[realKey] = Object.assign({}, mergedMap[realKey] || {}, u);
+            var cloudU = mergedMap[realKey];
+            if (cloudU && (cloudU.personalUpdatedAt || 0) > (u.personalUpdatedAt || 0)) {
+              mergedMap[realKey] = Object.assign({}, u, cloudU);
+            } else {
+              mergedMap[realKey] = Object.assign({}, cloudU || {}, u);
+            }
           }
         }
       });
@@ -88,6 +93,14 @@
       window.registeredUsersMap = mergedMap;
       lastSerializedUsers = JSON.stringify(mergedMap);
       try { localStorage.setItem("qaaf_registered_users", lastSerializedUsers); } catch (e) {}
+
+      if (typeof currentUserEmail !== "undefined" && currentUserEmail) {
+        var activeCurKey = String(currentUserEmail).trim().toLowerCase();
+        var activeCurObj = mergedMap[activeCurKey];
+        if (activeCurObj && (activeCurObj.personalUpdatedAt || 0) > (window.__qaafLastAppliedPersonalTs || 0) && typeof window.restoreUserPersonalDataFromCloud === "function") {
+          window.restoreUserPersonalDataFromCloud(activeCurKey);
+        }
+      }
 
       var patchPayload = {};
       Object.keys(mergedMap).forEach(function(realKey) {
@@ -190,11 +203,14 @@
   };
 
   var savedUI = localStorage.getItem("qaaf_ui_display_lang") || "en";
-  var savedPref = localStorage.getItem("qaaf_preferred_content_lang") || "en";
+  var savedPref = String(localStorage.getItem("qaaf_preferred_content_lang") || "en").trim().toLowerCase() || "en";
+  var savedStrict = localStorage.getItem("qaaf_strict_lang_only") === "true";
   currentAppUILang = savedUI;
   preferredContentLang = savedPref;
+  strictLanguageOnly = savedStrict;
   window.currentAppUILang = savedUI;
   window.preferredContentLang = savedPref;
+  window.strictLanguageOnly = savedStrict;
 
   var menuEl = document.getElementById("langDropdownMenu");
   if (menuEl && menuEl.parentElement !== document.body) {
@@ -203,7 +219,8 @@
 
   if (typeof populateLanguageDropdowns === "function") populateLanguageDropdowns();
   if (typeof handleUILangSelectChange === "function") handleUILangSelectChange(currentAppUILang);
-  if (typeof handleContentLangSelectChange === "function") handleContentLangSelectChange(preferredContentLang);
+  if (typeof window.syncQaafLangAndStrictUI === "function") window.syncQaafLangAndStrictUI();
+  if (typeof syncRegionalPromoBar === "function") syncRegionalPromoBar();
 
   if (typeof window.renderVideosNow === "function") {
     var origRenderNow = window.renderVideosNow;
@@ -2884,6 +2901,9 @@
       var drop = document.getElementById("qaafLiveSearchDropdown");
       if (drop) drop.classList.add("hidden");
       if (trimmed.length > 0) {
+        if (trimmed.length >= 2 && typeof window.recordQaafSearchInterest === "function") {
+          window.recordQaafSearchInterest(trimmed);
+        }
         window.dismissQaafOverlaysForSearch();
         if (hInp && window.innerWidth < 768) {
           try { hInp.blur(); } catch (e) {}
@@ -2930,11 +2950,11 @@
     }, 90);
   };
 
-  // 3. SAFELY UPDATE #parentModal (HIDE #parentChannelsFilterList & CHANGE #pwaInstallCard TO APK)
+  // 3. SAFELY UPDATE #parentModal (KEEP PER-PARENT CHANNEL FILTER ACTIVE & CHANGE #pwaInstallCard TO APK)
   function updateParentModalSafely() {
     var chFilter = document.getElementById("parentChannelsFilterList");
     if (chFilter && chFilter.parentElement) {
-      chFilter.parentElement.style.display = "none";
+      chFilter.parentElement.style.display = "";
     }
     var pwaCard = document.getElementById("pwaInstallCard");
     if (pwaCard && !pwaCard.getAttribute("data-apk-ready")) {
@@ -3634,23 +3654,71 @@
     document.head.appendChild(st);
   }
 
-  window.saveUserPersonalDataToCloud = function() {
-    if (!currentUserEmail) return;
-    var k = currentUserEmail.toLowerCase().trim();
+  function writePersonalSnapshotToUserMap() {
+    if (!currentUserEmail) return null;
+    var k = String(currentUserEmail).toLowerCase().trim();
+    if (!k) return null;
     window.registeredUsersMap = window.registeredUsersMap || {};
-    var uObj = window.registeredUsersMap[k]; if (!uObj) return;
-    uObj.favorites = favoriteVideoIds || []; uObj.parentHistory = window.parentHistoryIds || []; uObj.kidsHistory = window.kidsHistoryIds || []; uObj.pin = parentPin || "123456";
-    localStorage.setItem("qaaf_registered_users", JSON.stringify(window.registeredUsersMap));
+    var uObj = window.registeredUsersMap[k];
+    if (!uObj) return null;
+    var snap = (typeof window.getActiveUserPersonalStateSnapshot === "function")
+      ? window.getActiveUserPersonalStateSnapshot()
+      : {
+          favorites: favoriteVideoIds || [],
+          parentHistory: window.parentHistoryIds || [],
+          kidsHistory: window.kidsHistoryIds || [],
+          parentPlaylists: window.parentPlaylists || [],
+          kidsPlaylists: window.kidsPlaylists || [],
+          preferredContentLang: String(window.preferredContentLang || preferredContentLang || "en").toLowerCase(),
+          strictLanguageOnly: !!(window.strictLanguageOnly || strictLanguageOnly),
+          interestProfile: window.qaafUserInterestProfile || {},
+          parentBlockedChannels: window.parentBlockedChannels || [],
+          parentBlockedVideoIds: window.parentBlockedVideoIds || [],
+          parentAllowedChannels: window.parentAllowedChannels || [],
+          pin: parentPin || "123456"
+        };
+    Object.assign(uObj, snap);
+    uObj.personalUpdatedAt = Date.now();
+    window.__qaafLastAppliedPersonalTs = uObj.personalUpdatedAt;
+    try { localStorage.setItem("qaaf_registered_users", JSON.stringify(window.registeredUsersMap)); } catch (e) {}
+    return uObj;
+  }
+
+  window.saveUserPersonalDataToCloud = function() {
+    var uObj = writePersonalSnapshotToUserMap();
+    if (!uObj) return;
     if (typeof window.syncQaafUsersWithCloudNow === "function") window.syncQaafUsersWithCloudNow(false);
   };
+
+  window.scheduleSaveUserPersonalDataToCloud = function(delayMs) {
+    var uObj = writePersonalSnapshotToUserMap();
+    if (!uObj) return;
+    if (window.__qaafCloudSaveTimer) clearTimeout(window.__qaafCloudSaveTimer);
+    window.__qaafCloudSaveTimer = setTimeout(function() {
+      window.__qaafCloudSaveTimer = null;
+      if (currentUserEmail && typeof window.syncQaafUsersWithCloudNow === "function") {
+        window.syncQaafUsersWithCloudNow(false);
+      }
+    }, typeof delayMs === "number" ? delayMs : 1500);
+  };
+
   window.restoreUserPersonalDataFromCloud = function(emailStr) {
-    if (!emailStr || !window.registeredUsersMap) return;
-    var uObj = window.registeredUsersMap[emailStr.toLowerCase().trim()]; if (!uObj) return;
-    if (Array.isArray(uObj.favorites) && uObj.favorites.length) { favoriteVideoIds = uObj.favorites; localStorage.setItem("qaaf_favorites", JSON.stringify(favoriteVideoIds)); }
-    if (Array.isArray(uObj.parentHistory) && uObj.parentHistory.length) { window.parentHistoryIds = uObj.parentHistory; localStorage.setItem("qaaf_parent_history", JSON.stringify(window.parentHistoryIds)); }
-    if (Array.isArray(uObj.kidsHistory) && uObj.kidsHistory.length) { window.kidsHistoryIds = uObj.kidsHistory; localStorage.setItem("qaaf_kids_history", JSON.stringify(window.kidsHistoryIds)); }
-    if (uObj.pin && String(uObj.pin).length === 6) { parentPin = String(uObj.pin); localStorage.setItem("qaaf_parent_pin_6", parentPin); }
-    if (typeof window.renderVideosNow === "function") window.renderVideosNow();
+    if (!emailStr) return;
+    var k = String(emailStr).toLowerCase().trim();
+    var uObj = (window.registeredUsersMap && window.registeredUsersMap[k]) ? window.registeredUsersMap[k] : null;
+    if (typeof window.applyUserPersonalState === "function") {
+      window.applyUserPersonalState(uObj || {});
+    } else if (uObj) {
+      favoriteVideoIds = Array.isArray(uObj.favorites) ? uObj.favorites.slice() : [];
+      window.parentHistoryIds = Array.isArray(uObj.parentHistory) ? uObj.parentHistory.slice() : [];
+      window.kidsHistoryIds = Array.isArray(uObj.kidsHistory) ? uObj.kidsHistory.slice() : [];
+      localStorage.setItem("qaaf_favorites", JSON.stringify(favoriteVideoIds));
+      localStorage.setItem("qaaf_parent_history", JSON.stringify(window.parentHistoryIds));
+      localStorage.setItem("qaaf_kids_history", JSON.stringify(window.kidsHistoryIds));
+      if (uObj.pin && String(uObj.pin).length === 6) { parentPin = String(uObj.pin); localStorage.setItem("qaaf_parent_pin_6", parentPin); }
+      if (typeof window.renderVideosNow === "function") window.renderVideosNow();
+    }
+    window.__qaafLastAppliedPersonalTs = (uObj && uObj.personalUpdatedAt) || Date.now();
   };
   var origOpenKids = window.openKidsLockOrTimer;
   window.openKidsLockOrTimer = function() {
@@ -3666,11 +3734,18 @@
     if (em === "qaaftube@gmail.com" || em === "adminqaaftube") { alert("Admin must sign in using Admin Password below."); return; }
     localStorage.setItem("qaaf_last_gmail_email", em);
     window.registeredUsersMap = window.registeredUsersMap || {};
-    if (!window.registeredUsersMap[em]) window.registeredUsersMap[em] = { name: em.split("@")[0], userKey: em, email: em, pass: "GoogleAuth_" + em.split("@")[0], recWord: "makkah", pin: parentPin || "123456", authProvider: "Google", isPro: false, createdAt: new Date().toLocaleDateString() };
-    parentPin = window.registeredUsersMap[em].pin || parentPin || "123456";
-    localStorage.setItem("qaaf_parent_pin_6", parentPin); localStorage.setItem("qaaf_registered_users", JSON.stringify(window.registeredUsersMap));
-    localStorage.removeItem("qaaf_admin_verified_v3"); currentUserEmail = em; localStorage.setItem("qaaf_user_email", currentUserEmail);
-    window.restoreUserPersonalDataFromCloud(em); window.saveUserPersonalDataToCloud(); syncAccountUI(); closeAccountModal();
+    if (!window.registeredUsersMap[em]) {
+      window.registeredUsersMap[em] = { name: em.split("@")[0], userKey: em, email: em, pass: "GoogleAuth_" + em.split("@")[0], recWord: "makkah", pin: "123456", authProvider: "Google", isPro: false, createdAt: new Date().toLocaleDateString() };
+    }
+    localStorage.setItem("qaaf_registered_users", JSON.stringify(window.registeredUsersMap));
+    localStorage.removeItem("qaaf_admin_verified_v3");
+    if (typeof window.setQaafCurrentUser === "function") window.setQaafCurrentUser(em);
+    else currentUserEmail = em;
+    localStorage.setItem("qaaf_user_email", currentUserEmail);
+    window.restoreUserPersonalDataFromCloud(em);
+    window.saveUserPersonalDataToCloud();
+    syncAccountUI();
+    closeAccountModal();
     if (typeof showSyncToast === "function") showSyncToast("🎉 Signed in as " + em);
   };
 
@@ -5139,55 +5214,107 @@
   // 3. STRONG TOPIC & INTEREST ALGORITHM (MAX 1 VIDEO PER NEW/OTHER CHANNEL)
   // =========================================================================
   function getTopicWords(titleStr) {
-    return String(titleStr || "").toLowerCase().replace(/[^a-z0-9\u0600-\u06ff\s]/g, " ").split(/\s+/).filter(function(w) { return w.length >= 4; });
+    if (typeof window.extractQaafTopicWords === "function") return window.extractQaafTopicWords(titleStr);
+    return String(titleStr || "").toLowerCase().replace(/[^a-z0-9\u0600-\u06ff\s]/g, " ").split(/\s+/).filter(function(w) { return w.length >= 3; });
   }
 
   window.getSmartRelatedVideos = function(currentVidId, wantShortsOnly) {
-    var cur = (videosData || []).find(function(v) { return v && v.id === currentVidId; });
-    var histIds = (typeof getActiveHistory === "function") ? (getActiveHistory() || []) : [];
-    var blockedSet = new Set(blockedVideoIds || []);
-    var bannedSet = new Set(bannedChannels || []);
-    var chFreq = {}, catFreq = {}, langFreq = {};
-    histIds.forEach(function(id, idx) {
-      var hv = (videosData || []).find(function(x) { return x && x.id === id; });
-      if (!hv) return;
-      var w = (idx < 6) ? 3 : 1;
-      if (hv.channel) chFreq[hv.channel] = (chFreq[hv.channel] || 0) + w;
-      if (hv.category) catFreq[hv.category] = (catFreq[hv.category] || 0) + w;
-      if (hv.lang) langFreq[hv.lang] = (langFreq[hv.lang] || 0) + w;
-    });
-    var curWords = cur ? new Set(getTopicWords(cur.title)) : new Set();
+    var allVids = videosData || [];
+    var cur = allVids.find(function(v) { return v && v.id === currentVidId; });
+    var prefLang = (typeof window.getQaafPreferredLang === "function") ? window.getQaafPreferredLang() : String(window.preferredContentLang || preferredContentLang || "en").trim().toLowerCase();
+    var strictOn = (typeof window.isQaafStrictLang === "function") ? window.isQaafStrictLang() : !!strictLanguageOnly;
+    var affinity = (typeof window.buildUserAffinityProfile === "function")
+      ? window.buildUserAffinityProfile(allVids)
+      : { channelScore: {}, categoryScore: {}, topicScore: {}, watchedSet: new Set((typeof getActiveHistory === "function" ? getActiveHistory() : []) || []), favSet: new Set(favoriteVideoIds || []) };
 
-    var candidates = (videosData || []).filter(function(v) {
-      if (!v || v.id === currentVidId || blockedSet.has(v.id) || bannedSet.has(v.channel)) return false;
-      if (isKidsLocked && !v.kidsSafe) return false;
-      var isSh = isVideoShort(v);
-      if (v.channel === "Tarbiah Islamic Centre") isSh = true;
+    var favChSet = new Set();
+    var favCatSet = new Set();
+    var favTopicSet = new Set();
+    allVids.forEach(function(fv) {
+      if (fv && affinity.favSet && affinity.favSet.has(fv.id)) {
+        if (fv.channel) favChSet.add(fv.channel);
+        if (fv.category) favCatSet.add(fv.category);
+        getTopicWords(fv.title).forEach(function(w) { favTopicSet.add(w); });
+      }
+    });
+
+    var curWords = cur ? new Set(getTopicWords(cur.title)) : new Set();
+    var curLang = cur ? String(cur.lang || "global").trim().toLowerCase() : "";
+
+    var candidates = allVids.filter(function(v) {
+      if (!v || v.id === currentVidId) return false;
+      if (typeof window.isQaafVideoAllowedInCurrentMode === "function") {
+        if (!window.isQaafVideoAllowedInCurrentMode(v)) return false;
+      } else {
+        if ((blockedVideoIds || []).indexOf(v.id) !== -1 || (bannedChannels || []).indexOf(v.channel) !== -1) return false;
+        if (isKidsLocked && (!v.kidsSafe || v.audienceMode === "family_only" || v.category === "bayan")) return false;
+      }
+      if (strictOn) {
+        if (typeof window.doesVideoMatchStrictLang === "function") {
+          if (!window.doesVideoMatchStrictLang(v, prefLang)) return false;
+        } else {
+          var vlStrict = String(v.lang || "global").trim().toLowerCase();
+          if (vlStrict !== prefLang && vlStrict !== "global" && !v.universalQuran) return false;
+        }
+      }
+      var isSh = (typeof isVideoShort === "function") ? isVideoShort(v) : !!v.isShort;
       return wantShortsOnly ? isSh : !isSh;
     });
 
     var scored = candidates.map(function(v) {
       var s = 0;
+      var vLang = String(v.lang || "global").trim().toLowerCase();
+
+      // 1. Current video contextual similarity
       if (cur) {
-        if (v.category && v.category === cur.category) s += 160;
-        if (v.lang && v.lang === cur.lang) s += 80;
-        if (v.channel && v.channel === cur.channel) s += 110;
+        if (v.category && v.category === cur.category) s += 130;
+        if (vLang && curLang && vLang === curLang) s += 55;
+        if (v.channel && v.channel === cur.channel) s += 90;
         var vWords = getTopicWords(v.title);
         var overlap = 0;
         for (var i = 0; i < vWords.length; i++) { if (curWords.has(vWords[i])) overlap++; }
         s += Math.min(90, overlap * 30);
       }
-      if (catFreq[v.category]) s += Math.min(60, catFreq[v.category] * 12);
-      if (chFreq[v.channel]) s += Math.min(45, chFreq[v.channel] * 9);
-      if (langFreq[v.lang]) s += Math.min(30, langFreq[v.lang] * 6);
+
+      // 2. Preferred content language
+      if (vLang === prefLang) s += 75;
+      else if (vLang === "global" || v.universalQuran) s += 38;
+
+      // 3. Liked / Favorite videos affinity (channel, category, topic tokens)
+      if (favChSet.has(v.channel)) s += 55;
+      if (favCatSet.has(v.category)) s += 38;
+      var vTopicWords = getTopicWords(v.title);
+      var favOverlap = 0;
+      for (var j = 0; j < vTopicWords.length; j++) { if (favTopicSet.has(vTopicWords[j])) favOverlap++; }
+      s += Math.min(40, favOverlap * 14);
+
+      // 4. Watch history & search/click affinity
+      s += Math.min(60, (affinity.channelScore[v.channel] || 0) * 6);
+      s += Math.min(45, (affinity.categoryScore[v.category] || 0) * 5);
+      var histTopicHit = 0;
+      for (var t = 0; t < vTopicWords.length; t++) {
+        if (affinity.topicScore[vTopicWords[t]]) histTopicHit += Math.min(12, affinity.topicScore[vTopicWords[t]] * 2);
+      }
+      s += Math.min(40, histTopicHit);
+
+      // 5. Kids Mode priority
+      if (isKidsLocked && (v.audienceMode === "kids_preferred" || v.category === "kids_cartoon" || v.category === "kids_tarbiyah")) {
+        s += 50;
+      }
+
+      // 6. Real views tie-breaker + Deprioritize already-watched videos
       var rv = (typeof window.getQaafRealViewCount === "function") ? window.getQaafRealViewCount(v) : (v.realViews || 0);
-      s += Math.min(25, rv * 3);
+      s += Math.min(20, rv * 2);
+      if (affinity.watchedSet && affinity.watchedSet.has(v.id)) {
+        s -= 90;
+      }
+
       return { video: v, score: s };
     });
 
     scored.sort(function(a, b) { return b.score - a.score; });
 
-    // Diversity Rule: Max 2 from current channel, and STRICTLY MAX 1 from any other channel (so newly updated channels never flood!)
+    // Diversity Rule: Max 2 from current channel, and STRICTLY MAX 1 from any other channel in primary pass
     var out = [], usedIds = new Set(), chCount = {};
     var curCh = cur ? cur.channel : "";
     scored.forEach(function(item) {
@@ -5199,7 +5326,6 @@
         usedIds.add(item.video.id);
       }
     });
-    // Fill remaining slots round-robin (max 2 per channel) only if needed
     if (out.length < 12) {
       scored.forEach(function(item) {
         if (out.length >= 16 || usedIds.has(item.video.id)) return;
@@ -5224,8 +5350,15 @@
       if (pBtn) pBtn.className = (mode === mKey) ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-white text-black cursor-pointer shrink-0" : "px-3 py-1 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0";
     });
     var list;
+    var prefLangMode = (typeof window.getQaafPreferredLang === "function") ? window.getQaafPreferredLang() : String(window.preferredContentLang || preferredContentLang || "en").toLowerCase();
+    var strictMode = (typeof window.isQaafStrictLang === "function") ? window.isQaafStrictLang() : !!strictLanguageOnly;
     if (mode === "channel") {
-      list = (videosData || []).filter(function(v) { return v && v.id !== cur.id && v.channel === cur.channel && !isVideoShort(v); });
+      list = (videosData || []).filter(function(v) {
+        if (!v || v.id === cur.id || v.channel !== cur.channel || isVideoShort(v)) return false;
+        if (typeof window.isQaafVideoAllowedInCurrentMode === "function" && !window.isQaafVideoAllowedInCurrentMode(v)) return false;
+        if (strictMode && typeof window.doesVideoMatchStrictLang === "function" && !window.doesVideoMatchStrictLang(v, prefLangMode)) return false;
+        return true;
+      });
     } else if (mode === "related") {
       list = window.getSmartRelatedVideos(cur.id, false).filter(function(v) { return v.channel !== cur.channel; });
     } else {
@@ -5246,13 +5379,14 @@
     });
   };
 
-  // Also enforce Home Feed channel diversity (max 1 consecutive video per newly updated channel on All feed)
+  // Restrict Home Feed post-render channel diversity pass STRICTLY to Smart Feed ("default" sort)
   var prevRender104 = window.renderVideosNow;
   window.renderVideosNow = function() {
     if (prevRender104) prevRender104.apply(this, arguments);
     var grid = document.getElementById("videoGrid");
     if (!grid) return;
-    if ((window.qaafSelectedChannel || "ALL") === "ALL" && !(window.qaafActiveSearchQuery || "").trim()) {
+    var activeSort = (typeof currentSortFilter !== "undefined" && currentSortFilter) ? currentSortFilter : "default";
+    if (activeSort === "default" && (window.qaafSelectedChannel || "ALL") === "ALL" && !(window.qaafActiveSearchQuery || "").trim()) {
       var cards = Array.from(grid.children);
       var chSeen = {};
       var primary = [], overflow = [];
