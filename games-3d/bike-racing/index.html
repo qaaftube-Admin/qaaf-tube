@@ -137,18 +137,13 @@
     const tiltBridge = (() => {
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
         (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      const maxTiltG = 9.81 * 0.48; // ~28.7 degrees of tilt for full steering
-      const maxTiltDeg = 29;
-      let gameRef = null;
+      // Gentle ~16-degree tilt reaches full steering so kids can steer comfortably.
+      const maxTiltG = 9.81 * 0.28;
+      const maxTiltDeg = 16;
       let permissionRequested = false;
       let listenersAttached = false;
       let hasMotionGravity = false;
       let lastMotionAt = 0;
-      let latestTilt = 0;
-      let hasReading = false;
-      let lastSentTilt = 0;
-      let lastSentAt = 0;
-      let rafId = 0;
 
       function getScreenAngle() {
         const raw = (screen.orientation && typeof screen.orientation.angle === "number")
@@ -157,9 +152,10 @@
         return ((Math.round(raw / 90) * 90) % 360 + 360) % 360;
       }
 
-      function clampTilt(value) {
-        if (!Number.isFinite(value)) return 0;
-        return Math.max(-1, Math.min(1, value));
+      function publishTilt(value) {
+        if (!Number.isFinite(value)) return;
+        window.qaafWebTilt = Math.max(-1, Math.min(1, value));
+        window.qaafHasWebTilt = true;
       }
 
       function onDeviceMotion(event) {
@@ -176,19 +172,14 @@
         const gy = ay * sign;
         const angle = getScreenAngle();
         let raw = 0;
-        if (angle === 0) {
-          raw = -gx / maxTiltG;
-        } else if (angle === 90) {
-          raw = gy / maxTiltG;
-        } else if (angle === 180) {
-          raw = gx / maxTiltG;
-        } else {
-          raw = -gy / maxTiltG;
-        }
+        if (angle === 0) raw = -gx / maxTiltG;
+        else if (angle === 90) raw = gy / maxTiltG;
+        else if (angle === 180) raw = gx / maxTiltG;
+        else raw = -gy / maxTiltG;
+
         hasMotionGravity = true;
         lastMotionAt = performance.now();
-        latestTilt = clampTilt(raw);
-        hasReading = true;
+        publishTilt(raw);
       }
 
       function onDeviceOrientation(event) {
@@ -198,30 +189,11 @@
 
         const angle = getScreenAngle();
         let raw = 0;
-        if (angle === 0) {
-          raw = event.gamma / maxTiltDeg;
-        } else if (angle === 90) {
-          raw = event.beta / maxTiltDeg;
-        } else if (angle === 180) {
-          raw = -event.gamma / maxTiltDeg;
-        } else {
-          raw = -event.beta / maxTiltDeg;
-        }
-        latestTilt = clampTilt(raw);
-        hasReading = true;
-      }
-
-      function tick(now) {
-        if (gameRef && hasReading) {
-          if (Math.abs(latestTilt - lastSentTilt) >= 0.003 || (now - lastSentAt) >= 200) {
-            lastSentTilt = latestTilt;
-            lastSentAt = now;
-            try {
-              gameRef.SendMessage("Apex Racing", "ReceiveWebTilt", latestTilt.toFixed(4));
-            } catch (_) {}
-          }
-        }
-        if (gameRef) rafId = requestAnimationFrame(tick);
+        if (angle === 0) raw = event.gamma / maxTiltDeg;
+        else if (angle === 90) raw = event.beta / maxTiltDeg;
+        else if (angle === 180) raw = -event.gamma / maxTiltDeg;
+        else raw = -event.beta / maxTiltDeg;
+        publishTilt(raw);
       }
 
       function attachListeners() {
@@ -249,10 +221,8 @@
           } catch (_) {}
           attachListeners();
         },
-        link(game) {
-          gameRef = game;
+        link() {
           attachListeners();
-          if (!rafId) rafId = requestAnimationFrame(tick);
         }
       };
     })();
@@ -299,3 +269,4 @@
   </script>
 </body>
 </html>
+
