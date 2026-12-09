@@ -1,13 +1,17 @@
 <!doctype html>
-<html lang="ur" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Apex Alpine Racing</title>
+  <title>Bike Racing 3D</title>
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; inline-size: 100%; block-size: 100%; overflow: hidden; }
-    body { background: #101c24; color: #f0f7f5; font-family: system-ui, sans-serif; }
+    body {
+      background: #08131d;
+      color: #f4fbff;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
     main {
       position: relative; inline-size: 100%; block-size: 100vh; block-size: 100dvh;
       padding: env(safe-area-inset-top) env(safe-area-inset-right)
@@ -15,39 +19,174 @@
     }
     canvas { display: block; inline-size: 100%; block-size: 100%; touch-action: none; }
     #loading {
-      position: absolute; inset: 0; display: grid; place-content: center; justify-items: center;
-      gap: .75rem; text-align: center; background: #101c24; padding: 1rem;
+      position: absolute; inset: 0; overflow: hidden;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 1.1rem; text-align: center; padding: 1.25rem;
+      background:
+        radial-gradient(circle at 50% 24%, rgba(255, 196, 92, 0.34), transparent 44%),
+        radial-gradient(circle at 20% 80%, rgba(34, 211, 170, 0.22), transparent 48%),
+        linear-gradient(180deg, #0b1c2e 0%, #15314b 42%, #1d3544 68%, #0a141e 100%);
+    }
+    #loading::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(
+        -18deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 26px
+      );
+    }
+    .hero-bg {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; opacity: 0.92;
+    }
+    .hero-card {
+      position: relative; z-index: 2;
+      display: flex; flex-direction: column; align-items: center; gap: 0.9rem;
+      max-width: min(92vw, 520px); width: 100%;
+      padding: 1.5rem 1.75rem;
+      border-radius: 22px;
+      background: rgba(8, 20, 32, 0.62);
+      border: 1px solid rgba(132, 238, 214, 0.36);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(10px);
+    }
+    .eyebrow {
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.24em;
+      text-transform: uppercase; color: #7ef2d4; margin: 0;
+    }
+    .logo {
+      margin: 0; font-size: clamp(1.9rem, 5.4vw, 3.1rem); font-weight: 900;
+      letter-spacing: 0.04em; line-height: 1.02; font-style: italic;
+      background: linear-gradient(180deg, #ffffff 10%, #d8f4ff 52%, #ffc957 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.55));
+    }
+    .tagline {
+      margin: 0; font-size: 0.9rem; color: rgba(232, 245, 255, 0.84);
     }
     [hidden] { display: none !important; }
-    button {
-      min-block-size: 48px; padding: .6rem 1.35rem; border: 1px solid #79e2c8;
-      border-radius: .5rem; background: #193a3a; color: inherit; font: inherit; cursor: pointer;
+    #start {
+      position: relative; min-block-size: 54px; min-inline-size: 220px;
+      padding: 0.78rem 2.1rem; border: 1.5px solid #8efce0;
+      border-radius: 999px; cursor: pointer;
+      font-size: 1.08rem; font-weight: 800; letter-spacing: 0.08em;
+      text-transform: uppercase; color: #05201b;
+      background: linear-gradient(135deg, #5ef5c9 0%, #1ec9a3 55%, #0ea58a 100%);
+      box-shadow: 0 10px 28px rgba(30, 201, 163, 0.45), inset 0 1px 0 rgba(255,255,255,0.65);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
-    progress { width: min(72vw, 360px); accent-color: #79e2c8; }
-    #status { margin: 0; }
+    #start:hover { transform: translateY(-1px) scale(1.02); box-shadow: 0 14px 34px rgba(30, 201, 163, 0.62); }
+    #start:active { transform: scale(0.98); }
+    .prog-wrap {
+      width: min(76vw, 360px); height: 12px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14); overflow: hidden;
+      border: 1px solid rgba(126, 242, 212, 0.38);
+    }
+    #progress {
+      display: block; width: 100%; height: 100%;
+      appearance: none; border: none; background: transparent;
+    }
+    #progress::-webkit-progress-bar { background: transparent; }
+    #progress::-webkit-progress-value {
+      background: linear-gradient(90deg, #2ee8b8, #ffd166);
+      border-radius: 999px;
+    }
+    #status { margin: 0; font-size: 0.9rem; color: #cce8f4; min-height: 1.2em; }
   </style>
 </head>
 <body>
   <main>
-    <canvas id="unity-canvas" tabindex="0" aria-label="قاف بائیک ریسنگ"></canvas>
+    <canvas id="unity-canvas" tabindex="0" aria-label="Bike Racing 3D"></canvas>
     <div id="loading">
-      <button id="start" type="button">گیم کھولیں</button>
-      <p id="status" role="status"></p>
-      <progress id="progress" max="1" value="0" aria-label="گیم کی لوڈنگ" hidden></progress>
+      <svg class="hero-bg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffe08a" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#ff8c42" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1c2a36"/>
+            <stop offset="100%" stop-color="#0b131b"/>
+          </linearGradient>
+        </defs>
+        <circle cx="800" cy="340" r="240" fill="url(#sun)"/>
+        <path d="M0 560 L210 340 L430 490 L670 280 L940 470 L1210 300 L1460 440 L1600 370 L1600 900 L0 900 Z" fill="#13293d" opacity="0.88"/>
+        <path d="M0 630 L280 430 L520 550 L820 410 L1140 540 L1390 420 L1600 520 L1600 900 L0 900 Z" fill="#0f2130" opacity="0.95"/>
+        <polygon points="690,540 910,540 1320,900 280,900" fill="url(#road)"/>
+        <polygon points="794,540 806,540 832,900 768,900" fill="#5ef5c9" opacity="0.28"/>
+        <line x1="690" y1="540" x2="280" y2="900" stroke="#ff4d4d" stroke-width="8" stroke-dasharray="28 24" opacity="0.8"/>
+        <line x1="910" y1="540" x2="1320" y2="900" stroke="#ff4d4d" stroke-width="8" stroke-dasharray="28 24" opacity="0.8"/>
+      </svg>
+      <div class="hero-card">
+        <p class="eyebrow" id="eyebrow">QAAF ARCADE MOTORSPORT</p>
+        <h1 class="logo" id="logo">BIKE RACING 3D</h1>
+        <p class="tagline" id="tagline">Tilt to Steer • Turbo Boost • Alpine Circuits</p>
+        <button id="start" type="button">START RACE ▶</button>
+        <div class="prog-wrap" id="progWrap" hidden>
+          <progress id="progress" max="1" value="0" aria-label="Loading game"></progress>
+        </div>
+        <p id="status" role="status"></p>
+      </div>
     </div>
   </main>
   <script>
     const canvas = document.getElementById("unity-canvas");
     const loading = document.getElementById("loading");
     const start = document.getElementById("start");
+    const progWrap = document.getElementById("progWrap");
     const progress = document.getElementById("progress");
     const status = document.getElementById("status");
     const build = "Build/";
 
-    // Open on a trusted gesture so the engine can play in a mobile browser or WebView.
+    // Default UI language is English unless ?lang=ur or ?lang=ar is explicitly passed.
+    const urlLang = (new URLSearchParams(location.search).get("lang") || "en").toLowerCase();
+    const uiStrings = urlLang === "ur"
+      ? { start: "ریس شروع کریں ▶", loading: "گیم لوڈ ہو رہی ہے…", error: "گیم کھل نہیں سکی۔ صفحہ دوبارہ لوڈ کریں۔", tag: "موبائل جھکاؤ اسٹیئرنگ • ٹربو • پہاڑی ٹریک" }
+      : urlLang === "ar"
+      ? { start: "ابدأ السباق ▶", loading: "جارٍ تحميل اللعبة…", error: "تعذر فتح اللعبة. أعد تحميل الصفحة.", tag: "توجيه بالإمالة • توربو • حلبات جبلية" }
+      : { start: "START RACE ▶", loading: "Loading Track…", error: "Unable to load game. Please reload.", tag: "Tilt to Steer • Turbo Boost • Alpine Circuits" };
+    if (urlLang === "ur" || urlLang === "ar") {
+      document.documentElement.lang = urlLang;
+      document.documentElement.dir = "rtl";
+    }
+    start.textContent = uiStrings.start;
+    document.getElementById("tagline").textContent = uiStrings.tag;
+
+    // Shared Web Audio context for engine loop + lightweight synthesized arcade SFX.
     const engineAudio = (() => {
-      let context, loop, gain;
+      let context, loop, gain, noiseBuffer;
       let rate = 1, volume = 0;
+      let lastSfxAt = {};
+
+      function ensureContext() {
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (!Audio) return null;
+        if (!context) {
+          context = new Audio();
+          const sampleRate = 24000;
+          const buffer = context.createBuffer(1, sampleRate, sampleRate);
+          const samples = buffer.getChannelData(0);
+          for (let i = 0; i < samples.length; i++) {
+            const phase = 2 * Math.PI * 80 * i / sampleRate;
+            samples[i] = 0.35 * Math.sin(phase) + 0.16 * Math.sin(2 * phase) + 0.08 * Math.sin(3 * phase);
+          }
+          gain = context.createGain();
+          gain.gain.value = 0;
+          gain.connect(context.destination);
+          loop = context.createBufferSource();
+          loop.buffer = buffer;
+          loop.loop = true;
+          loop.connect(gain);
+          loop.start();
+
+          // Reusable 1s white-noise buffer for crash, metal scrape, tire screech, and turbo whoosh.
+          noiseBuffer = context.createBuffer(1, sampleRate, sampleRate);
+          const n = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+          update();
+        }
+        if (context.state !== "running") context.resume().catch(() => {});
+        return context;
+      }
+
       function update() {
         if (!context) return;
         const now = context.currentTime;
@@ -55,31 +194,83 @@
         gain.gain.setTargetAtTime(document.hidden ? 0 : volume, now, 0.03);
       }
       document.addEventListener("visibilitychange", update);
-      return {
-        unlock() {
-          const Audio = window.AudioContext || window.webkitAudioContext;
-          if (!Audio) return;
-          if (!context) {
-            context = new Audio();
-            const sampleRate = 24000;
-            const buffer = context.createBuffer(1, sampleRate, sampleRate);
-            const samples = buffer.getChannelData(0);
-            for (let i = 0; i < samples.length; i++) {
-              const phase = 2 * Math.PI * 80 * i / sampleRate;
-              samples[i] = 0.35 * Math.sin(phase) + 0.16 * Math.sin(2 * phase) + 0.08 * Math.sin(3 * phase);
-            }
-            gain = context.createGain();
-            gain.gain.value = 0;
-            gain.connect(context.destination);
-            loop = context.createBufferSource();
-            loop.buffer = buffer;
-            loop.loop = true;
-            loop.connect(gain);
-            loop.start();
-            update();
+
+      function playNoise(ctx, dur, freq, q, vol, type) {
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffer;
+        const flt = ctx.createBiquadFilter();
+        flt.type = type || "bandpass";
+        flt.frequency.setValueAtTime(freq, ctx.currentTime);
+        flt.Q.value = q || 1.2;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(vol, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+        src.start(); src.stop(ctx.currentTime + dur);
+      }
+
+      function playTone(ctx, f0, f1, dur, vol, wave, delay) {
+        const t0 = ctx.currentTime + (delay || 0);
+        const osc = ctx.createOscillator();
+        osc.type = wave || "triangle";
+        osc.frequency.setValueAtTime(f0, t0);
+        if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(vol, t0);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(t0); osc.stop(t0 + dur);
+      }
+
+      window.qaafSfx = {
+        play(id, intensity) {
+          if (document.hidden) return;
+          const ctx = ensureContext();
+          if (!ctx || ctx.state !== "running") return;
+          const nowMs = performance.now();
+          const minGap = id === 2 ? 120 : (id === 3 ? 160 : 70);
+          if (lastSfxAt[id] && nowMs - lastSfxAt[id] < minGap) return;
+          lastSfxAt[id] = nowMs;
+          const amp = Math.max(0.15, Math.min(1.0, intensity || 0.8));
+
+          if (id === 1) {
+            // 1: Heavy Crash / Wipeout thud + metallic scatter
+            playTone(ctx, 130, 34, 0.34, 0.42 * amp, "sawtooth");
+            playNoise(ctx, 0.32, 620, 0.8, 0.36 * amp, "lowpass");
+            playNoise(ctx, 0.24, 2400, 2.2, 0.22 * amp, "bandpass");
+          } else if (id === 2) {
+            // 2: Barrier / Metal scrape
+            playNoise(ctx, 0.16, 2100, 2.5, 0.16 * amp, "bandpass");
+            playTone(ctx, 210, 110, 0.12, 0.14 * amp, "triangle");
+          } else if (id === 3) {
+            // 3: Tire screech on brake / drift
+            playNoise(ctx, 0.18, 1650, 5.0, 0.12 * amp, "bandpass");
+          } else if (id === 4) {
+            // 4: Turbo ignition whoosh
+            playTone(ctx, 180, 740, 0.42, 0.22 * amp, "sawtooth");
+            playNoise(ctx, 0.45, 950, 1.0, 0.24 * amp, "bandpass");
+          } else if (id === 5) {
+            // 5: Reward bubble pickup chime
+            playTone(ctx, 660, 880, 0.12, 0.18 * amp, "sine", 0);
+            playTone(ctx, 990, 1320, 0.18, 0.18 * amp, "sine", 0.08);
+          } else if (id === 6) {
+            // 6: Countdown beep (3, 2, 1)
+            playTone(ctx, 520, 520, 0.13, 0.18 * amp, "triangle", 0);
+          } else if (id === 7) {
+            // 7: Countdown GO!
+            playTone(ctx, 880, 1046, 0.28, 0.24 * amp, "triangle", 0);
+          } else if (id === 8) {
+            // 8: Race Finish celebratory chord
+            playTone(ctx, 523, 523, 0.22, 0.16 * amp, "triangle", 0);
+            playTone(ctx, 659, 659, 0.24, 0.16 * amp, "triangle", 0.10);
+            playTone(ctx, 784, 784, 0.28, 0.18 * amp, "triangle", 0.20);
+            playTone(ctx, 1046, 1046, 0.45, 0.20 * amp, "sine", 0.30);
           }
-          if (context.state !== "running") context.resume().catch(() => {});
-        },
+        }
+      };
+
+      return {
+        unlock() { ensureContext(); },
         apply(nextRate, nextVolume) {
           if (Math.abs(nextRate - rate) < 0.002 && nextVolume === volume) return;
           rate = nextRate;
@@ -137,9 +328,9 @@
     const tiltBridge = (() => {
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
         (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      // Gentle ~16-degree tilt reaches full steering so kids can steer comfortably.
-      const maxTiltG = 9.81 * 0.28;
-      const maxTiltDeg = 16;
+      // Ultra-light ~12.5-degree tilt reaches full steering so kids can steer with gentle wrist movement.
+      const maxTiltG = 9.81 * 0.22;
+      const maxTiltDeg = 13;
       let permissionRequested = false;
       let listenersAttached = false;
       let hasMotionGravity = false;
@@ -166,7 +357,6 @@
         const az = typeof ag.z === "number" ? ag.z : 0;
         if (Math.abs(ax) + Math.abs(ay) + Math.abs(az) < 0.05) return;
 
-        // Normalize iOS CoreMotion polarity to W3C/Android convention.
         const sign = isIOS ? -1 : 1;
         const gx = ax * sign;
         const gy = ay * sign;
@@ -221,16 +411,14 @@
           } catch (_) {}
           attachListeners();
         },
-        link() {
-          attachListeners();
-        }
+        link() { attachListeners(); }
       };
     })();
 
     function showError(error) {
       console.error(error);
-      status.textContent = "گیم کھل نہیں سکی۔ صفحہ دوبارہ لوڈ کریں۔";
-      progress.hidden = true;
+      status.textContent = uiStrings.error;
+      progWrap.hidden = true;
       start.hidden = true;
     }
 
@@ -238,8 +426,8 @@
       engineAudio.unlock();
       tiltBridge.requestPermission();
       start.hidden = true;
-      progress.hidden = false;
-      status.textContent = "گیم لوڈ ہو رہی ہے…";
+      progWrap.hidden = false;
+      status.textContent = uiStrings.loading;
       const loader = document.createElement("script");
       loader.src = build + "Web.loader.js";
       loader.onerror = showError;
@@ -258,7 +446,7 @@
         createUnityInstance(canvas, config, value => { progress.value = value; })
           .then(game => {
             linkTouchInput(game);
-            tiltBridge.link(game);
+            tiltBridge.link();
             loading.hidden = true;
             canvas.focus();
           })
@@ -269,4 +457,3 @@
   </script>
 </body>
 </html>
-
