@@ -61,29 +61,29 @@
       direction: ltr;
     }
     .card-qaaf {
-      background: linear-gradient(180deg, #132238 0%, #0b1526 100%);
-      border: 1.5px solid rgba(251, 191, 36, 0.22);
-      border-bottom: 4px solid #040811;
-      box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      background: rgba(11, 18, 32, 0.82);
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
     .btn-3d-emerald {
-      background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
-      color: #042f2e;
-      border: 1.5px solid #a7f3d0;
-      border-bottom: 3px solid #047857;
-      transition: all 0.12s ease;
-    }
-    .btn-3d-emerald:hover { filter: brightness(1.06); }
-    .btn-3d-emerald:active { transform: translateY(1.5px); border-bottom-width: 1.5px; }
-    .btn-3d-exit {
-      background: linear-gradient(180deg, #f43f5e 0%, #e11d48 100%);
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
       color: #ffffff;
-      border: 1.5px solid rgba(253, 164, 175, 0.65);
-      border-bottom: 3px solid #881337;
-      transition: all 0.12s ease;
+      border: 1px solid rgba(167, 243, 208, 0.38);
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+      transition: all 0.14s ease;
     }
-    .btn-3d-exit:hover { filter: brightness(1.08); }
-    .btn-3d-exit:active { transform: translateY(1.5px); border-bottom-width: 1.5px; }
+    .btn-3d-emerald:hover { filter: brightness(1.08); transform: translateY(-0.5px); }
+    .btn-3d-emerald:active { transform: translateY(1px) scale(0.99); }
+    .btn-3d-exit {
+      background: rgba(225, 29, 72, 0.90);
+      color: #ffffff;
+      border: 1px solid rgba(253, 164, 175, 0.35);
+      transition: all 0.14s ease;
+    }
+    .btn-3d-exit:hover { filter: brightness(1.1); }
+    .btn-3d-exit:active { transform: scale(0.97); }
     #gameCanvasContainer {
       position: fixed;
       inset: 0;
@@ -114,51 +114,58 @@
       box-shadow: 0 0 20px rgba(250, 204, 21, 0.5);
     }
     .car-card {
-      background: linear-gradient(180deg, #132238 0%, #0b1526 100%);
-      border: 1.5px solid rgba(148, 163, 184, 0.22);
-      border-bottom: 3.5px solid #040811;
-      transition: all 0.14s ease;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.15s ease;
     }
     .car-card:hover {
-      border-color: rgba(250, 204, 21, 0.55);
-      transform: translateY(-1px);
+      border-color: rgba(251, 191, 36, 0.45);
+      background: rgba(23, 35, 58, 0.8);
     }
     .car-card.selected {
-      background: linear-gradient(180deg, #1b2f4b 0%, #0f1d33 100%);
-      border-color: #fbbf24;
-      border-bottom-color: #b45309;
-      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35), 0 8px 18px rgba(0, 0, 0, 0.55);
-      transform: translateY(-2px);
+      background: linear-gradient(180deg, rgba(251, 191, 36, 0.16) 0%, rgba(15, 23, 42, 0.88) 100%);
+      border-color: rgba(251, 191, 36, 0.90);
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35), 0 8px 20px rgba(0, 0, 0, 0.45);
     }
     .stage-pill {
-      background: #0f1b2d;
-      border: 1.5px solid rgba(56, 189, 248, 0.32);
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.10);
       color: #cbd5e1;
       transition: all 0.12s ease;
     }
     .stage-pill:hover {
-      border-color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.65);
       color: #ffffff;
     }
     .stage-pill.selected {
-      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
       border-color: #fde68a;
       color: #070d17;
       font-weight: 800;
-      box-shadow: 0 3px 12px rgba(245, 158, 11, 0.35);
+      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.30);
+    }
+    .speed-pill {
+      color: #94a3b8;
     }
     .speed-pill.active {
       background: #fbbf24;
       color: #070d17;
       font-weight: 800;
-      box-shadow: 0 0 10px rgba(251, 191, 36, 0.5);
+      box-shadow: 0 2px 8px rgba(251, 191, 36, 0.35);
     }
-    @keyframes pulseGlow {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.03); }
+    @media (min-width: 540px) {
+      #carGrid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
     }
-    .pulse-btn {
-      animation: pulseGlow 1.8s infinite ease-in-out;
+    @media (max-height: 460px) {
+      #menuModal { padding: 6px 12px; }
+      #menuShell { gap: 6px; }
+      #menuHeaderBar { padding: 5px 10px; }
+      #menuMainCard { padding: 8px 12px; gap: 6px; }
+      .car-card { padding: 6px 6px; }
+      .car-card svg { height: 34px; }
+      #startRaceBtn { padding-top: 7px; padding-bottom: 7px; }
     }
     @keyframes duaSlideTop {
       0% { opacity: 0; transform: translateY(-14px) scale(0.92); }
@@ -312,73 +319,83 @@
     </div>
   </div>
 
-  <!-- Minimal Clean Garage / Stage Menu Modal (QAAF Dark 3D Style) -->
-  <div id="menuModal" class="fixed inset-0 z-20 bg-[#070d17]/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5 overflow-y-auto">
-    <div class="w-full max-w-3xl space-y-2.5 sm:space-y-3 my-auto">
-      <!-- Sleek Single-Line Top Bar (Matches QAAF Games Hub) -->
-      <div class="card-qaaf rounded-2xl px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="text-lg sm:text-xl shrink-0">🏎️</span>
-          <h1 id="menuTitle" class="text-base sm:text-2xl font-black text-amber-300 truncate py-0.5 font-bebas">DESK RACER PRO</h1>
+  <!-- Sleek Custom Studio Garage / Stage Menu Modal -->
+  <div id="menuModal" class="fixed inset-0 z-20 bg-[#070d17]/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div id="menuShell" class="w-full max-w-3xl flex flex-col gap-2 sm:gap-2.5 my-auto">
+      <!-- Single-Line Sleek Top Header Bar (Title + Compact Lang EN/UR/العربية + Stars + Sound + Exit) -->
+      <div id="menuHeaderBar" class="card-qaaf rounded-xl px-2.5 sm:px-3.5 py-1.5 sm:py-2 flex items-center justify-between gap-1.5 sm:gap-2" dir="ltr">
+        <!-- Left: Game Brand -->
+        <div class="flex items-center gap-1.5 min-w-0 shrink">
+          <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-amber-400/15 border border-amber-400/35 flex items-center justify-center text-xs sm:text-sm shrink-0">🏎️</span>
+          <h1 id="menuTitle" class="text-xs sm:text-lg font-black text-amber-300 truncate font-bebas tracking-wider">DESK RACER PRO</h1>
         </div>
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <div class="bg-amber-500/15 border border-amber-400/50 rounded-xl px-2.5 py-1 flex items-center gap-1">
-            <span class="text-xs">⭐</span>
-            <span id="menuStarsTotal" class="text-xs font-extrabold text-amber-300 num-font">0</span>
+
+        <!-- Center/Right: Compact Language (EN | UR | العربية) + Stats + Actions -->
+        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <div class="bg-slate-950/80 p-0.5 rounded-lg border border-white/10 flex items-center gap-0.5" dir="ltr">
+            <button type="button" id="langBtn-en" class="lang-btn px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold transition-all bg-amber-400 text-slate-950 font-en">EN</button>
+            <button type="button" id="langBtn-ur" class="lang-btn px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold transition-all text-slate-300 hover:text-white font-en">UR</button>
+            <button type="button" id="langBtn-ar" class="lang-btn px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold transition-all text-slate-300 hover:text-white font-arabic" style="line-height:1.25">العربية</button>
           </div>
-          <button id="menuSoundBtn" type="button" class="btn-3d-emerald px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center" title="Sound">
+          <div class="bg-amber-500/15 border border-amber-400/35 rounded-lg px-1.5 sm:px-2 py-0.5 flex items-center gap-1">
+            <span class="text-[10px] sm:text-xs">⭐</span>
+            <span id="menuStarsTotal" class="text-[10px] sm:text-xs font-extrabold text-amber-300 num-font">0</span>
+          </div>
+          <button id="menuSoundBtn" type="button" class="btn-3d-emerald w-7 h-6 sm:w-8 sm:h-7 rounded-lg text-xs font-bold flex items-center justify-center" title="Sound">
             🔊
           </button>
-          <button id="menuExitBtn" type="button" class="btn-3d-exit px-2.5 sm:px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1">
-            <span>↪</span>
+          <button id="menuExitBtn" type="button" class="btn-3d-exit px-2 py-0.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-bold flex items-center gap-1">
+            <span class="hidden sm:inline">↪</span>
             <span id="menuExitLabel">Exit</span>
           </button>
         </div>
       </div>
 
-      <!-- Compact Language Selector Card (Default: English) -->
-      <div class="card-qaaf rounded-2xl px-3 sm:px-4 py-2 flex items-center justify-between gap-2 flex-wrap">
-        <span id="menuLangTitle" class="text-xs sm:text-sm font-bold text-amber-300 flex items-center gap-1.5">
-          <span>🌐</span>
-          <span id="menuLangLabel">Language:</span>
-        </span>
-        <div class="bg-slate-950/90 p-1 rounded-xl border border-slate-700/80 flex items-center gap-1" dir="ltr">
-          <button type="button" id="langBtn-en" class="lang-btn px-3 py-1 rounded-lg text-xs font-bold transition-all bg-amber-400 text-slate-950 font-en">English</button>
-          <button type="button" id="langBtn-ur" class="lang-btn px-3 py-1 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white font-urdu" style="line-height:1.4">اردو</button>
-          <button type="button" id="langBtn-ar" class="lang-btn px-3 py-1 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white font-arabic" style="line-height:1.4">العربية</button>
-        </div>
-      </div>
+      <!-- Main Selection Cockpit Card (Always Fits in Landscape & Portrait Without Scrolling) -->
+      <div id="menuMainCard" class="card-qaaf rounded-2xl p-2.5 sm:p-3.5 flex flex-col gap-2 sm:gap-2.5">
+        <!-- Row 1: Single-Line Stage Dropdown/Stepper (Left) + Sleek Speed Toggle (Right) -->
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+          <!-- Stage Selector with Prev/Next Arrows & Dropdown Picker -->
+          <div class="relative flex items-center gap-1" dir="ltr">
+            <button id="stagePrevBtn" type="button" class="w-7 h-7 sm:h-8 rounded-lg bg-slate-900/90 border border-white/15 text-slate-300 hover:text-white hover:border-amber-400/50 text-xs font-bold flex items-center justify-center transition" title="Previous Stage">◀</button>
+            <button id="stageDropdownBtn" type="button" class="min-h-[30px] sm:h-8 px-2.5 sm:px-3 py-0.5 rounded-lg bg-slate-900/95 border border-sky-400/35 hover:border-amber-400/70 text-white text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap">
+              <span id="stageDropdownLabel" class="text-amber-300 leading-normal">Stage 1</span>
+              <span id="stageDropdownStar" class="hidden text-[10px]">⭐</span>
+              <span class="text-slate-400 text-[10px] ml-0.5">▾</span>
+            </button>
+            <button id="stageNextBtn" type="button" class="w-7 h-7 sm:h-8 rounded-lg bg-slate-900/90 border border-white/15 text-slate-300 hover:text-white hover:border-amber-400/50 text-xs font-bold flex items-center justify-center transition" title="Next Stage">▶</button>
 
-      <!-- Main Selection Card -->
-      <div class="card-qaaf rounded-2xl p-3 sm:p-4 space-y-3">
-        <!-- Minimal Stage Selector Row ("Stage 1" .. "Stage 10") -->
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <span id="menuStageHeading" class="text-xs sm:text-sm font-bold text-sky-300">Select Stage:</span>
-          <div id="stageGrid" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 flex-wrap">
-            <!-- Populated by JS as minimal Stage 1..10 pills -->
+            <!-- Floating Stage Picker Dropdown -->
+            <div id="stageDropdownMenu" class="hidden absolute top-full left-0 mt-1.5 w-[260px] sm:w-[340px] border border-white/20 rounded-xl p-2.5 shadow-2xl z-40" style="background: rgba(9, 16, 29, 0.97); backdrop-filter: blur(18px);">
+              <div id="menuStageHeading" class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 px-1">Select Stage</div>
+              <div id="stageGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-1">
+                <!-- Populated by JS with Stage 1..10 pills -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Sleek Speed Mode Segmented Bar -->
+          <div class="flex items-center gap-0.5 bg-slate-950/85 p-0.5 rounded-lg border border-white/10 shrink-0">
+            <button id="menuSpeedSlow" type="button" class="speed-pill px-2 sm:px-2.5 py-1 rounded-md text-[10px] sm:text-xs font-bold transition whitespace-nowrap">Slow</button>
+            <button id="menuSpeedNormal" type="button" class="speed-pill active px-2 sm:px-2.5 py-1 rounded-md text-[10px] sm:text-xs font-bold transition whitespace-nowrap">Normal</button>
+            <button id="menuSpeedFast" type="button" class="speed-pill px-2 sm:px-2.5 py-1 rounded-md text-[10px] sm:text-xs font-bold transition whitespace-nowrap">Fast</button>
           </div>
         </div>
 
-        <!-- Car Selector with Die-Cast Shape Thumbnails -->
+        <!-- Row 2: Sleek Car Garage (5-column in Landscape/Desktop, 3-column in Portrait) -->
         <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <span id="menuCarHeading" class="text-xs sm:text-sm font-bold text-amber-300">Select Your Car:</span>
-            <span id="selectedCarLabel" class="text-[11px] sm:text-xs text-slate-300 font-semibold">Turbo Sports</span>
+          <div class="flex items-center justify-between mb-1.5 px-0.5">
+            <span id="menuCarHeading" class="text-[11px] sm:text-xs font-bold text-slate-300 uppercase tracking-wider">Select Your Car</span>
+            <span id="selectedCarLabel" class="text-[11px] sm:text-xs text-amber-300 font-bold">Turbo Sports</span>
           </div>
-          <div id="carGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2">
-            <!-- Populated by JS with SVG Car Shape Thumbnails -->
+          <div id="carGrid" class="grid grid-cols-3 gap-1.5 sm:gap-2">
+            <!-- Populated by JS with SVG Car Thumbnails -->
           </div>
         </div>
 
-        <!-- Speed Mode + Start Race -->
-        <div class="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-0.5 sm:gap-1 bg-slate-950/85 p-1 rounded-xl border border-slate-700/70">
-            <button id="menuSpeedSlow" type="button" class="speed-pill px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition whitespace-nowrap">🐢 Slow</button>
-            <button id="menuSpeedNormal" type="button" class="speed-pill active px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition whitespace-nowrap">🚗 Normal</button>
-            <button id="menuSpeedFast" type="button" class="speed-pill px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition whitespace-nowrap">🚀 Fast</button>
-          </div>
-
-          <button id="startRaceBtn" type="button" class="pulse-btn btn-3d-emerald flex-1 sm:flex-initial px-4 sm:px-8 py-2.5 rounded-xl font-black text-xs sm:text-base shadow-xl whitespace-nowrap">
+        <!-- Row 3: Clean Action Bar -->
+        <div class="pt-1 flex items-center justify-end">
+          <button id="startRaceBtn" type="button" class="btn-3d-emerald w-full py-2 sm:py-2.5 px-6 rounded-xl font-black text-xs sm:text-sm tracking-wide shadow-lg whitespace-nowrap">
             🏁 Start Race
           </button>
         </div>
@@ -923,6 +940,16 @@
       return (h >>> 0).toString(16).padStart(8, '0');
     }
 
+    const DHIKR_CACHE_BUSTER = '20261209_dhikr';
+    const DHIKR_CANONICAL_MAP = {
+      'shared_bismillah.mp3': 'bismillah.mp3',
+      'shared_hamd.mp3': 'alhamdulillah.mp3',
+      'shared_masha.mp3': 'mashaallah.mp3',
+      'shared_subhan.mp3': 'subhanallah.mp3',
+      'shared_allahuakbar.mp3': 'allahuakbar.mp3',
+      'shared_auzubillah.mp3': 'auzubillah.mp3'
+    };
+
     function warmLibraryAudioCache() {
       if (audioLibraryWarmed) return;
       audioLibraryWarmed = true;
@@ -930,7 +957,7 @@
         LIBRARY_AUDIO_FILES.forEach((file) => {
           const probe = new Audio();
           probe.preload = 'auto';
-          probe.src = `audio/${file}`;
+          probe.src = `audio/${file}?v=${DHIKR_CACHE_BUSTER}`;
         });
       } catch (e) {}
     }
@@ -953,12 +980,16 @@
     function getAudioCandidateUrls(fileName, hashText, langCode) {
       const urls = [];
       if (fileName) {
+        const canonicalName = DHIKR_CANONICAL_MAP[fileName];
         if (resolvedAudioUrlCache[fileName]) {
           urls.push(resolvedAudioUrlCache[fileName]);
         }
-        urls.push(`audio/${fileName}`);
-        urls.push(`../../audio/${fileName}`);
-        urls.push(`../../Bike racing game/Assets/Resources/Voice/${fileName}`);
+        urls.push(`audio/${fileName}?v=${DHIKR_CACHE_BUSTER}`);
+        if (canonicalName) {
+          urls.push(`../../audio/games/dhikr/${canonicalName}?v=${DHIKR_CACHE_BUSTER}`);
+          urls.push(`../../audio/${canonicalName}?v=${DHIKR_CACHE_BUSTER}`);
+        }
+        urls.push(`../../audio/${fileName}?v=${DHIKR_CACHE_BUSTER}`);
       }
       if (hashText) {
         const cleanText = String(hashText).trim();
@@ -4121,11 +4152,11 @@
           const isSelected = idx === state.selectedCarIdx;
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = `car-card relative p-2 sm:p-2.5 rounded-2xl flex flex-col items-center justify-between gap-1 cursor-pointer ${isSelected ? 'selected' : ''}`;
+          btn.className = `car-card relative p-1.5 sm:p-2 rounded-xl flex flex-col items-center justify-between gap-0.5 cursor-pointer ${isSelected ? 'selected' : ''}`;
           btn.innerHTML = `
-            ${isSelected ? '<span class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black flex items-center justify-center shadow">✓</span>' : ''}
-            <div class="w-full flex items-center justify-center pt-1">${createCarThumbSVG(car)}</div>
-            <div class="font-bold ${state.lang === 'ur' ? 'text-xs sm:text-sm' : 'text-[11px] sm:text-xs'} text-white text-center w-full truncate ${t.fontClass}" style="line-height:1.55">${getCarName(car)}</div>
+            ${isSelected ? '<span class="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black flex items-center justify-center shadow">✓</span>' : ''}
+            <div class="w-full flex items-center justify-center pt-0.5">${createCarThumbSVG(car)}</div>
+            <div class="font-bold ${state.lang === 'ur' ? 'text-[11px] sm:text-xs' : 'text-[10px] sm:text-[11px]'} text-white text-center w-full truncate ${t.fontClass}" style="line-height:1.45">${getCarName(car)}</div>
           `;
           btn.addEventListener('click', () => {
             initAudio();
@@ -4138,6 +4169,20 @@
         });
       }
 
+      // Update Stage Dropdown Pill + Prev/Next Buttons
+      const activeStage = STAGES[state.selectedStageIdx] || STAGES[0];
+      const stageLbl = document.getElementById('stageDropdownLabel');
+      const stageStar = document.getElementById('stageDropdownStar');
+      const stageMenu = document.getElementById('stageDropdownMenu');
+      if (stageLbl) {
+        stageLbl.textContent = `${t.stageWord} ${activeStage.id}`;
+        stageLbl.className = `text-amber-300 font-bold ${t.fontClass}`;
+      }
+      if (stageStar) {
+        if (state.completedStages[activeStage.id]) stageStar.classList.remove('hidden');
+        else stageStar.classList.add('hidden');
+      }
+
       const stageGrid = document.getElementById('stageGrid');
       if (stageGrid) {
         stageGrid.innerHTML = '';
@@ -4146,14 +4191,16 @@
           const isWon = !!state.completedStages[st.id];
           const pill = document.createElement('button');
           pill.type = 'button';
-          pill.className = `stage-pill px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl ${state.lang === 'ur' ? 'text-xs sm:text-sm' : 'text-[11px] sm:text-xs'} font-bold flex items-center gap-1 shrink-0 cursor-pointer whitespace-nowrap ${isSelected ? 'selected' : ''} ${t.fontClass}`;
-          pill.style.lineHeight = '1.4';
-          pill.innerHTML = `<span>${t.stageWord} <span class="num-font">${st.id}</span></span>${isWon ? `<span class="${isSelected ? 'bg-slate-950/85 text-amber-300 px-1 rounded-md leading-tight' : ''} text-[11px]">⭐</span>` : ''}`;
-          pill.addEventListener('click', () => {
+          pill.className = `stage-pill px-2 py-1 rounded-lg ${state.lang === 'ur' ? 'text-[11px]' : 'text-[10px] sm:text-[11px]'} font-bold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${isSelected ? 'selected' : ''} ${t.fontClass}`;
+          pill.style.lineHeight = '1.35';
+          pill.innerHTML = `<span>${st.id}</span>${isWon ? '<span class="text-[9px]">⭐</span>' : ''}`;
+          pill.addEventListener('click', (ev) => {
+            ev.stopPropagation();
             initAudio();
             playSynthEffect('beep');
             state.selectedStageIdx = idx;
             currentStage = STAGES[idx];
+            if (stageMenu) stageMenu.classList.add('hidden');
             renderGarageUI();
             buildStageWorld(currentStage);
           });
@@ -4161,6 +4208,46 @@
         });
       }
     }
+
+    (function initStageDropdownControls() {
+      const dropBtn = document.getElementById('stageDropdownBtn');
+      const dropMenu = document.getElementById('stageDropdownMenu');
+      const prevBtn = document.getElementById('stagePrevBtn');
+      const nextBtn = document.getElementById('stageNextBtn');
+      if (dropBtn && dropMenu) {
+        dropBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          initAudio();
+          playSynthEffect('beep');
+          dropMenu.classList.toggle('hidden');
+        });
+        document.addEventListener('click', (ev) => {
+          if (!dropMenu.classList.contains('hidden') && !dropMenu.contains(ev.target) && ev.target !== dropBtn) {
+            dropMenu.classList.add('hidden');
+          }
+        });
+      }
+      if (prevBtn) {
+        prevBtn.addEventListener('click', () => {
+          initAudio();
+          playSynthEffect('beep');
+          state.selectedStageIdx = (state.selectedStageIdx - 1 + STAGES.length) % STAGES.length;
+          currentStage = STAGES[state.selectedStageIdx];
+          renderGarageUI();
+          buildStageWorld(currentStage);
+        });
+      }
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          initAudio();
+          playSynthEffect('beep');
+          state.selectedStageIdx = (state.selectedStageIdx + 1) % STAGES.length;
+          currentStage = STAGES[state.selectedStageIdx];
+          renderGarageUI();
+          buildStageWorld(currentStage);
+        });
+      }
+    })();
 
     function setLanguage(lang) {
       if (!LANG_TEXT[lang]) return;
@@ -4179,16 +4266,15 @@
       const titleEl = document.getElementById('menuTitle');
       if (titleEl) {
         titleEl.className = lang === 'en'
-          ? 'text-base sm:text-2xl font-black text-amber-300 truncate py-0.5 font-bebas'
-          : `text-base sm:text-xl font-black text-amber-300 truncate py-0.5 ${t.fontClass}`;
+          ? 'text-xs sm:text-lg font-black text-amber-300 truncate font-bebas tracking-wider'
+          : `text-xs sm:text-base font-black text-amber-300 truncate ${t.fontClass}`;
       }
       setTxt('menuExitLabel', t.exit);
-      setTxt('menuLangLabel', t.langLabel);
       setTxt('menuStageHeading', t.stageHeading);
       setTxt('menuCarHeading', t.carHeading);
-      setTxt('menuSpeedSlow', t.speedSlow);
-      setTxt('menuSpeedNormal', t.speedNormal);
-      setTxt('menuSpeedFast', t.speedFast);
+      setTxt('menuSpeedSlow', t.hudSlow);
+      setTxt('menuSpeedNormal', t.hudNormal);
+      setTxt('menuSpeedFast', t.hudFast);
       setTxt('startRaceBtn', t.startRace);
       setTxt('menuStarsTotal', String(state.totalStars || 0));
 
@@ -4223,15 +4309,15 @@
       setTxt('retryStageBtn', t.playAgain);
       setTxt('resultMenuBtn', t.menu);
 
-      // Language pill highlight
+      // Compact Language pill highlight (EN | UR | العربية)
       ['en', 'ur', 'ar'].forEach((code) => {
         const b = document.getElementById(`langBtn-${code}`);
         if (!b) return;
-        const baseFont = code === 'en' ? 'font-en text-xs' : (code === 'ur' ? 'font-urdu text-sm' : 'font-arabic text-xs');
+        const baseFont = code === 'ar' ? 'font-arabic text-[10px] sm:text-[11px]' : 'font-en text-[10px] sm:text-[11px]';
         if (code === lang) {
-          b.className = `lang-btn px-3 py-0.5 rounded-lg font-bold transition-all bg-amber-400 text-slate-950 ${baseFont}`;
+          b.className = `lang-btn px-1.5 sm:px-2 py-0.5 rounded-md font-bold transition-all bg-amber-400 text-slate-950 ${baseFont}`;
         } else {
-          b.className = `lang-btn px-3 py-0.5 rounded-lg font-bold transition-all text-slate-300 hover:text-white ${baseFont}`;
+          b.className = `lang-btn px-1.5 sm:px-2 py-0.5 rounded-md font-bold transition-all text-slate-300 hover:text-white ${baseFont}`;
         }
       });
 

@@ -2338,7 +2338,41 @@ const globalLanguagesList = [
     // =========================================================================
     // FULL PLAYABLE ISLAMIC MINI-GAMES ENGINE (3 GAMES × 5 STAGES)
     // =========================================================================
+    let qaafCanonicalDhikrAudio = null;
+    function getCanonicalDhikrFileForText(text) {
+      const norm = String(text || '')
+        .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+        .replace(/[أإآٱ]/g, 'ا')
+        .replace(/ک/g, 'ك')
+        .trim()
+        .toLowerCase();
+      if (!norm) return null;
+      if (norm.includes('اعوذ بالله') || norm.includes('auzubillah')) return 'auzubillah.mp3';
+      if (norm.includes('الحمد لله') || norm.includes('alhamdulillah')) return 'alhamdulillah.mp3';
+      if (norm.includes('الله اكبر') || norm.includes('allahuakbar') || norm.includes('allahu akbar')) return 'allahuakbar.mp3';
+      if (norm.includes('بسم الله') || norm.includes('bismillah')) return 'bismillah.mp3';
+      if (norm.includes('سبحان الله') || norm.includes('subhanallah')) return 'subhanallah.mp3';
+      if (norm.includes('ما شاء الله') || norm.includes('ماشاء الله') || norm.includes('mashaallah') || norm.includes('mashallah')) return 'mashaallah.mp3';
+      return null;
+    }
+
     function speakArabicAudio(text) {
+      const canonicalFile = getCanonicalDhikrFileForText(text);
+      if (canonicalFile) {
+        try {
+          if (qaafCanonicalDhikrAudio) {
+            qaafCanonicalDhikrAudio.pause();
+            qaafCanonicalDhikrAudio.currentTime = 0;
+          }
+          const aud = new Audio(`audio/games/dhikr/${canonicalFile}?v=20261209_dhikr`);
+          qaafCanonicalDhikrAudio = aud;
+          const p = aud.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => {});
+          }
+          return;
+        } catch (e) {}
+      }
       if (!('speechSynthesis' in window)) return;
       try {
         window.speechSynthesis.cancel();

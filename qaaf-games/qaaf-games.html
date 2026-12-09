@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
@@ -974,7 +974,14 @@
     // Play an existing reciter MP3 from K:\Qaaf Tube\audio\ (e.g. 'subhanallah.mp3', 'barakallah.mp3', 'allahuakbar.mp3')
     function playRootReciterMp3(filename) {
       if (appState.audioMuted || !filename) return;
-      const urls = AUDIO_ROOT_DIRS.map(d => `${d}${filename}`);
+      const cleanName = String(filename).split('?')[0];
+      const isCanonical = ['auzubillah.mp3', 'alhamdulillah.mp3', 'allahuakbar.mp3', 'bismillah.mp3', 'subhanallah.mp3', 'mashaallah.mp3'].includes(cleanName);
+      const tagged = isCanonical ? `${cleanName}?v=20261209_dhikr` : filename;
+      const urls = [];
+      if (isCanonical) {
+        AUDIO_GAMES_DIRS.forEach(d => urls.push(`${d}dhikr/${tagged}`));
+      }
+      AUDIO_ROOT_DIRS.forEach(d => urls.push(`${d}${tagged}`));
       playUrlListSequentially(urls);
     }
 
@@ -1013,7 +1020,7 @@
     function _old_unused_speakMashaAllah() {
       if (appState.audioMuted) return;
       playHalalTactileClick('star');
-      const rootPraiseFiles = ['barakallah.mp3', 'jazakallah.mp3', 'subhanallah.mp3', 'short_alhamdulillah.mp3'];
+      const rootPraiseFiles = ['mashaallah.mp3?v=20261209_dhikr', 'subhanallah.mp3?v=20261209_dhikr', 'alhamdulillah.mp3?v=20261209_dhikr'];
       const chosenRoot = rootPraiseFiles[mashaAllahCycleIdx % rootPraiseFiles.length];
       mashaAllahCycleIdx++;
       if (appState.uiLang === 'ar') {
@@ -2573,12 +2580,12 @@
         // User instruction: Do not speak the long card text in Masjid/Wudu Builder;
         // only play pure reciter Dhikr / MashaAllah / SubhanAllah / Alhamdulillah audio!
         const stepDhikrFiles = [
-          'bismillah.mp3',
-          'subhanallah.mp3',
-          'short_alhamdulillah.mp3',
-          'allahuakbar.mp3',
-          'barakallah.mp3',
-          'jazakallah.mp3'
+          'bismillah.mp3?v=20261209_dhikr',
+          'subhanallah.mp3?v=20261209_dhikr',
+          'alhamdulillah.mp3?v=20261209_dhikr',
+          'allahuakbar.mp3?v=20261209_dhikr',
+          'mashaallah.mp3?v=20261209_dhikr',
+          'auzubillah.mp3?v=20261209_dhikr'
         ];
         playRootReciterMp3(stepDhikrFiles[(stepOrder - 1) % stepDhikrFiles.length]);
 
@@ -4588,7 +4595,7 @@
           speakRaceIslamicPhrase(
             { ur: 'تَوَكَّلْتُ عَلَى اللّٰهِ', ar: 'تَوَكَّلْتُ عَلَى اللّٰهِ', en: 'Tawakkaltu Alallah' },
             { ur: 'بسم اللّٰہ! ٹربو پاور!', ar: 'بسم اللّٰه! قوة التيربو!', en: 'Bismillah! Turbo Power!' },
-            'bismillah.mp3'
+            'bismillah.mp3?v=20261209_dhikr'
           );
         }
       });
@@ -4627,7 +4634,7 @@
           speakRaceIslamicPhrase(
             { ur: 'فِي أَمَانِ اللّٰهِ', ar: 'فِي أَمَانِ اللّٰهِ', en: 'Fi Amanillah' },
             { ur: 'اَلْحَمْدُ لِلّٰهِ', ar: 'الْحَمْدُ لِلّٰهِ', en: 'Alhamdulillah' },
-            'short_alhamdulillah.mp3'
+            'alhamdulillah.mp3?v=20261209_dhikr'
           );
         }
       });
@@ -4656,7 +4663,7 @@
             speakRaceIslamicPhrase(
               { ur: 'نماز میری قوت ہے', ar: 'الصَّلَاةُ قُوَّتِي', en: 'Prayer is My Power' },
               { ur: 'مَا شَاءَ اللّٰهُ! بہت خوب', ar: 'مَا شَاءَ اللّٰهُ! أَحْسَنْتَ', en: 'MashaAllah! Wonderful!' },
-              'allahuakbar.mp3'
+              'allahuakbar.mp3?v=20261209_dhikr'
             );
           } else if (b.shapeType === 'book') {
             raceSim.turboCharge = Math.min(100, raceSim.turboCharge + 50);
@@ -4669,7 +4676,7 @@
             speakRaceIslamicPhrase(
               { ur: 'مَا شَاءَ اللّٰهُ', ar: 'مَا شَاءَ اللّٰهُ', en: 'MashaAllah' },
               { ur: 'مَا شَاءَ اللّٰهُ', ar: 'مَا شَاءَ اللّٰهُ', en: 'MashaAllah' },
-              'barakallah.mp3'
+              'mashaallah.mp3?v=20261209_dhikr'
             );
           } else {
             raceSim.turboCharge = Math.min(100, raceSim.turboCharge + 40);
@@ -5043,8 +5050,13 @@
 <script id="qaafAuthenticQariAudioBridge">
 (function() {
   var GAMES_AUDIO_BASE = '../audio/games/';
+  var DHIKR_VER = '?v=20261209_dhikr';
   var currentVoiceAudio = null;
-  var SHORT_PRAISE_FILES = ['short_mashaallah.mp3', 'short_subhanallah.mp3', 'short_barakallah.mp3'];
+  var SHORT_PRAISE_FILES = [
+    'dhikr/mashaallah.mp3' + DHIKR_VER,
+    'dhikr/subhanallah.mp3' + DHIKR_VER,
+    'dhikr/alhamdulillah.mp3' + DHIKR_VER
+  ];
   var praiseIdx = 0;
 
   function playShortMp3(fileName) {
@@ -5057,14 +5069,33 @@
     } catch (e) {}
   }
 
+  function resolveCanonicalRaceDhikr(primaryObj, fallbackObj, rootMp3Fallback) {
+    var hint = String(rootMp3Fallback || '').toLowerCase();
+    var textHint = (
+      (primaryObj && (primaryObj.en || primaryObj.ar || primaryObj.ur)) || ''
+    ) + ' ' + (
+      (fallbackObj && (fallbackObj.en || fallbackObj.ar || fallbackObj.ur)) || ''
+    );
+    var norm = textHint.replace(/[\u064B-\u065F\u0670\u0640]/g, '').toLowerCase();
+    if (hint.indexOf('bismillah') !== -1 || norm.indexOf('bismillah') !== -1 || norm.indexOf('بسم الله') !== -1) return 'dhikr/bismillah.mp3' + DHIKR_VER;
+    if (hint.indexOf('alhamdulillah') !== -1 || hint.indexOf('hamd') !== -1 || norm.indexOf('alhamdulillah') !== -1 || norm.indexOf('الحمد لله') !== -1) return 'dhikr/alhamdulillah.mp3' + DHIKR_VER;
+    if (hint.indexOf('allahuakbar') !== -1 || norm.indexOf('allahu') !== -1 || norm.indexOf('الله اكبر') !== -1) return 'dhikr/allahuakbar.mp3' + DHIKR_VER;
+    if (hint.indexOf('auzubillah') !== -1 || norm.indexOf('auzubillah') !== -1 || norm.indexOf('اعوذ بالله') !== -1) return 'dhikr/auzubillah.mp3' + DHIKR_VER;
+    if (hint.indexOf('subhan') !== -1 || norm.indexOf('subhan') !== -1 || norm.indexOf('سبحان الله') !== -1) return 'dhikr/subhanallah.mp3' + DHIKR_VER;
+    if (hint.indexOf('masha') !== -1 || norm.indexOf('masha') !== -1 || norm.indexOf('ما شاء الله') !== -1) return 'dhikr/mashaallah.mp3' + DHIKR_VER;
+    return null;
+  }
+
   window.speakMashaAllah = function() {
     var f = SHORT_PRAISE_FILES[praiseIdx % SHORT_PRAISE_FILES.length];
     praiseIdx++;
     playShortMp3(f);
   };
 
-  window.speakRaceIslamicPhrase = function() {
-    window.speakMashaAllah();
+  window.speakRaceIslamicPhrase = function(primaryObj, fallbackObj, rootMp3Fallback) {
+    var canonical = resolveCanonicalRaceDhikr(primaryObj, fallbackObj, rootMp3Fallback);
+    if (canonical) playShortMp3(canonical);
+    else window.speakMashaAllah();
   };
 })();
 </script>
@@ -5528,7 +5559,7 @@
 (function qaafV113MasjidAudioAndWordSearchBannerFix() {
   var isSubGame = (window.location.pathname || "").replace(/\\\\/g, "/").indexOf("/games/") !== -1;
   var audioBase = isSubGame ? "../../audio/games/" : "../audio/games/";
-  var shortPraise = ["short_mashaallah.mp3", "short_subhanallah.mp3"];
+  var shortPraise = ["dhikr/mashaallah.mp3?v=20261209_dhikr", "dhikr/subhanallah.mp3?v=20261209_dhikr", "dhikr/alhamdulillah.mp3?v=20261209_dhikr"];
   var pIdx = 0;
   var curAud = null;
 

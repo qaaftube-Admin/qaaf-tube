@@ -613,15 +613,15 @@
 
     function playShortPraiseMp3(kind, fallbackArabicText, onDone) {
       const pairs = [];
-      const hMashaBarak = fnv1aHash('ما شاء الله! بارك الله فيك'); // ar_1eb07279.mp3
+      const dhikrVer = '?v=20261209_dhikr';
       GAME_AUDIO_BASES.forEach(function (b) {
         if (kind === 'barakallah') {
-          pairs.push({ base: b, url: b + 'ar_' + hMashaBarak + '.mp3' });
+          pairs.push({ base: b, url: b + 'dhikr/mashaallah.mp3' + dhikrVer });
           pairs.push({ base: b, url: b + 'asma_barakallah.mp3' });
         } else {
-          pairs.push({ base: b, url: b + 'ar_' + hMashaBarak + '.mp3' });
-          pairs.push({ base: b, url: b + 'asma_mashaallah.mp3' });
-          pairs.push({ base: b, url: b + 'mashaallah_short.mp3' });
+          pairs.push({ base: b, url: b + 'dhikr/mashaallah.mp3' + dhikrVer });
+          pairs.push({ base: b, url: b + 'dhikr/subhanallah.mp3' + dhikrVer });
+          pairs.push({ base: b, url: b + 'dhikr/alhamdulillah.mp3' + dhikrVer });
         }
       });
       playAudioWithFallback(pairs, 'ar', fallbackArabicText || 'ما شاء الله', onDone);

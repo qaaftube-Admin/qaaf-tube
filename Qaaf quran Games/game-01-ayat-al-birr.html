@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
@@ -1634,22 +1634,37 @@ window.ready = Promise.all([BirrAnimEngine.ready, MuminunAnimEngine.ready, AsrAn
       snippetRaf = requestAnimationFrame(monitor);
     }
 
-    const AUDIO_FOLDER_PATHS = ['../audio/games/', 'audio/games/', './'];
+    const AUDIO_FOLDER_PATHS = ['../audio/games/', '/audio/games/', 'audio/games/', '../audio/', './'];
     const MALE_VOICE_MP3_MAP = {
       subhanallah: {
-        ur: 'subhanallah_ur.mp3',
-        ar: 'subhanallah.mp3',
-        en: 'subhanallah_en.mp3'
+        ur: 'dhikr/subhanallah.mp3?v=20261209_dhikr',
+        ar: 'dhikr/subhanallah.mp3?v=20261209_dhikr',
+        en: 'dhikr/subhanallah.mp3?v=20261209_dhikr'
       },
       mashallah: {
-        ur: 'mashallah_ur.mp3',
-        ar: 'mashallah.mp3',
-        en: 'mashallah_en.mp3'
+        ur: 'dhikr/mashaallah.mp3?v=20261209_dhikr',
+        ar: 'dhikr/mashaallah.mp3?v=20261209_dhikr',
+        en: 'dhikr/mashaallah.mp3?v=20261209_dhikr'
       },
       alhamdulillah: {
-        ur: 'alhamdulillah_ur.mp3',
-        ar: 'alhamdulillah.mp3',
-        en: 'alhamdulillah_en.mp3'
+        ur: 'dhikr/alhamdulillah.mp3?v=20261209_dhikr',
+        ar: 'dhikr/alhamdulillah.mp3?v=20261209_dhikr',
+        en: 'dhikr/alhamdulillah.mp3?v=20261209_dhikr'
+      },
+      bismillah: {
+        ur: 'dhikr/bismillah.mp3?v=20261209_dhikr',
+        ar: 'dhikr/bismillah.mp3?v=20261209_dhikr',
+        en: 'dhikr/bismillah.mp3?v=20261209_dhikr'
+      },
+      allahuakbar: {
+        ur: 'dhikr/allahuakbar.mp3?v=20261209_dhikr',
+        ar: 'dhikr/allahuakbar.mp3?v=20261209_dhikr',
+        en: 'dhikr/allahuakbar.mp3?v=20261209_dhikr'
+      },
+      auzubillah: {
+        ur: 'dhikr/auzubillah.mp3?v=20261209_dhikr',
+        ar: 'dhikr/auzubillah.mp3?v=20261209_dhikr',
+        en: 'dhikr/auzubillah.mp3?v=20261209_dhikr'
       },
       shabash: {
         ur: 'shabash_ur.mp3',
