@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
@@ -20,7 +20,7 @@
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
       
-      <div onclick="launch3dGame('01-Desk racer Pro/desk_racer_pro.html')" class="bg-[#0e231c] hover:bg-[#133227] border-2 border-emerald-500/40 hover:border-emerald-400 rounded-2xl p-5 cursor-pointer transition shadow-xl flex flex-col justify-between group">
+      <div onclick="launch3dGame('https://pub-5241f011e0704a3799e1dda07aca985d.r2.dev/desk-racer-pro/index.html?v=20261209')" class="bg-[#0e231c] hover:bg-[#133227] border-2 border-emerald-500/40 hover:border-emerald-400 rounded-2xl p-5 cursor-pointer transition shadow-xl flex flex-col justify-between group">
         <div>
           <div class="flex items-center justify-between mb-3">
             <span class="w-12 h-12 rounded-2xl bg-[#164e3a] border border-emerald-400/40 flex items-center justify-center text-2xl shadow">🏎️</span>
@@ -37,7 +37,13 @@
     var currentLang = new URLSearchParams(window.location.search).get('lang') || 'en';
     function launch3dGame(relUrl) {
       var sep = relUrl.indexOf('?') === -1 ? '?' : '&';
-      window.location.href = relUrl + sep + 'lang=' + encodeURIComponent(currentLang) + '&exitUrl=' + encodeURIComponent('../index.html?lang=' + currentLang);
+      var exitTarget = '../index.html?lang=' + currentLang;
+      try {
+        if (/^https?:/i.test(window.location.href)) {
+          exitTarget = new URL(exitTarget, window.location.href).href;
+        }
+      } catch (e) {}
+      window.location.href = relUrl + sep + 'lang=' + encodeURIComponent(currentLang) + '&exitUrl=' + encodeURIComponent(exitTarget);
     }
     function exitToMainApp() {
       if (window.parent && window.parent !== window) {

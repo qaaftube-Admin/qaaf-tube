@@ -12,7 +12,7 @@
       slug: "bike-racing-3d",
       aliases: ["3dg_bike_racing", "bike-racing", "bikeracing"],
       title: "Bike Racing 3D",
-      directUrl: "https://pub-5241f011e0704a3799e1dda07aca985d.r2.dev/bike-racing/index.html",
+      directUrl: "https://pub-5241f011e0704a3799e1dda07aca985d.r2.dev/bike-racing/index.html?v=20261209",
       launcher: function () {
         if (typeof window.openQaafBikeRacing3DNow === "function") return window.openQaafBikeRacing3DNow();
         return false;
@@ -22,7 +22,7 @@
       slug: "desk-racer-pro",
       aliases: ["3dg_desk_racer", "desk-racer", "deskracer", "game_3d_01_desk_racer"],
       title: "Desk Racer Pro",
-      directUrl: "https://pub-5241f011e0704a3799e1dda07aca985d.r2.dev/desk-racer-pro/desk_racer_pro.html",
+      directUrl: "https://pub-5241f011e0704a3799e1dda07aca985d.r2.dev/desk-racer-pro/index.html?v=20261209",
       launcher: function () {
         if (typeof window.openInstalledGameModal === "function") return window.openInstalledGameModal("game_3d_01_desk_racer");
         if (typeof window.openAndPlayGame === "function") return window.openAndPlayGame("3dg_desk_racer");

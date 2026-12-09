@@ -1940,7 +1940,7 @@
       mainCat: "qaaf_3d",
       title: "1. Desk Racer Pro",
       icon: "\ud83c\udfce\ufe0f",
-      path: "https://pub-5241f011e0704a3799e1dda07aca985d.r2.dev/desk-racer-pro/desk_racer_pro.html"
+      path: "https://pub-5241f011e0704a3799e1dda07aca985d.r2.dev/desk-racer-pro/index.html?v=20261209"
     }
   ];
 
@@ -5931,7 +5931,7 @@
 // === QAAF V112 CLOUDFLARE R2 3D GAMES CONNECTION ===
 (function initQaafV112CloudflareR2GamesLink() {
   window.QAAF_GAMES_R2_BASE = "https://pub-5241f011e0704a3799e1dda07aca985d.r2.dev";
-  var r2DeskUrl = window.QAAF_GAMES_R2_BASE + "/desk-racer-pro/desk_racer_pro.html";
+  var r2DeskUrl = window.QAAF_GAMES_R2_BASE + "/desk-racer-pro/index.html?v=20261209";
   if (typeof gamesData !== "undefined" && Array.isArray(gamesData)) {
     gamesData.forEach(function(g) {
       if (!g) return;
@@ -5992,7 +5992,7 @@
 
 // === QAAF V117 LIGHT NAV/CONTACT FIX & 3D BIKE RACING ===
 (function initQaafV117LightFooterAnd3DBikeRacing() {
-  var BIKE_3D_ENTRY = "https://pub-5241f011e0704a3799e1dda07aca985d.r2.dev/bike-racing/index.html";
+  var BIKE_3D_ENTRY = "https://pub-5241f011e0704a3799e1dda07aca985d.r2.dev/bike-racing/index.html?v=20261209";
   var BIKE_3D_SIZE = "7.6 MB";
 
   // A. Fix Light Mode Bottom Nav (Pure White + Crisp Dark Icons) & Contact Button (Deep Green + White Text)
@@ -6211,7 +6211,7 @@
   window.openQaafBikeRacing3DNow = function(ev) {
     if (ev) { ev.preventDefault(); ev.stopPropagation(); }
     var lang = (typeof preferredContentLang !== "undefined" && preferredContentLang) ? preferredContentLang : "en";
-    var targetUrl = "https://pub-5241f011e0704a3799e1dda07aca985d.r2.dev/bike-racing/index.html?lang=" + encodeURIComponent(lang) + "&v=122.0";
+    var targetUrl = "https://pub-5241f011e0704a3799e1dda07aca985d.r2.dev/bike-racing/index.html?v=20261209&lang=" + encodeURIComponent(lang);
     var ov = document.getElementById("qaafBike3dFallbackModal");
     if (!ov) {
       ov = document.createElement("div");
