@@ -103,6 +103,7 @@
           [event.pointerId, phase, x.toFixed(5), y.toFixed(5)].join(","));
       }
       canvas.addEventListener("pointerdown", event => {
+        tiltBridge.requestPermission();
         if (event.button !== 0) return;
         event.preventDefault();
         active.set(event.pointerId, event);
@@ -133,6 +134,129 @@
       });
     }
 
+    const tiltBridge = (() => {
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const maxTiltG = 9.81 * 0.48; // ~28.7 degrees of tilt for full steering
+      const maxTiltDeg = 29;
+      let gameRef = null;
+      let permissionRequested = false;
+      let listenersAttached = false;
+      let hasMotionGravity = false;
+      let lastMotionAt = 0;
+      let latestTilt = 0;
+      let hasReading = false;
+      let lastSentTilt = 0;
+      let lastSentAt = 0;
+      let rafId = 0;
+
+      function getScreenAngle() {
+        const raw = (screen.orientation && typeof screen.orientation.angle === "number")
+          ? screen.orientation.angle
+          : (window.orientation || 0);
+        return ((Math.round(raw / 90) * 90) % 360 + 360) % 360;
+      }
+
+      function clampTilt(value) {
+        if (!Number.isFinite(value)) return 0;
+        return Math.max(-1, Math.min(1, value));
+      }
+
+      function onDeviceMotion(event) {
+        const ag = event.accelerationIncludingGravity;
+        if (!ag) return;
+        const ax = typeof ag.x === "number" ? ag.x : 0;
+        const ay = typeof ag.y === "number" ? ag.y : 0;
+        const az = typeof ag.z === "number" ? ag.z : 0;
+        if (Math.abs(ax) + Math.abs(ay) + Math.abs(az) < 0.05) return;
+
+        // Normalize iOS CoreMotion polarity to W3C/Android convention.
+        const sign = isIOS ? -1 : 1;
+        const gx = ax * sign;
+        const gy = ay * sign;
+        const angle = getScreenAngle();
+        let raw = 0;
+        if (angle === 0) {
+          raw = -gx / maxTiltG;
+        } else if (angle === 90) {
+          raw = gy / maxTiltG;
+        } else if (angle === 180) {
+          raw = gx / maxTiltG;
+        } else {
+          raw = -gy / maxTiltG;
+        }
+        hasMotionGravity = true;
+        lastMotionAt = performance.now();
+        latestTilt = clampTilt(raw);
+        hasReading = true;
+      }
+
+      function onDeviceOrientation(event) {
+        const now = performance.now();
+        if (hasMotionGravity && (now - lastMotionAt) < 250) return;
+        if (typeof event.beta !== "number" || typeof event.gamma !== "number") return;
+
+        const angle = getScreenAngle();
+        let raw = 0;
+        if (angle === 0) {
+          raw = event.gamma / maxTiltDeg;
+        } else if (angle === 90) {
+          raw = event.beta / maxTiltDeg;
+        } else if (angle === 180) {
+          raw = -event.gamma / maxTiltDeg;
+        } else {
+          raw = -event.beta / maxTiltDeg;
+        }
+        latestTilt = clampTilt(raw);
+        hasReading = true;
+      }
+
+      function tick(now) {
+        if (gameRef && hasReading) {
+          if (Math.abs(latestTilt - lastSentTilt) >= 0.003 || (now - lastSentAt) >= 200) {
+            lastSentTilt = latestTilt;
+            lastSentAt = now;
+            try {
+              gameRef.SendMessage("Apex Racing", "ReceiveWebTilt", latestTilt.toFixed(4));
+            } catch (_) {}
+          }
+        }
+        if (gameRef) rafId = requestAnimationFrame(tick);
+      }
+
+      function attachListeners() {
+        if (listenersAttached) return;
+        listenersAttached = true;
+        window.addEventListener("devicemotion", onDeviceMotion, true);
+        window.addEventListener("deviceorientation", onDeviceOrientation, true);
+      }
+
+      return {
+        requestPermission() {
+          if (permissionRequested) return;
+          permissionRequested = true;
+          try {
+            if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+              DeviceMotionEvent.requestPermission()
+                .then(state => { if (state === "granted") attachListeners(); })
+                .catch(() => {});
+            }
+            if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+              DeviceOrientationEvent.requestPermission()
+                .then(state => { if (state === "granted") attachListeners(); })
+                .catch(() => {});
+            }
+          } catch (_) {}
+          attachListeners();
+        },
+        link(game) {
+          gameRef = game;
+          attachListeners();
+          if (!rafId) rafId = requestAnimationFrame(tick);
+        }
+      };
+    })();
+
     function showError(error) {
       console.error(error);
       status.textContent = "گیم کھل نہیں سکی۔ صفحہ دوبارہ لوڈ کریں۔";
@@ -142,6 +266,7 @@
 
     start.addEventListener("click", () => {
       engineAudio.unlock();
+      tiltBridge.requestPermission();
       start.hidden = true;
       progress.hidden = false;
       status.textContent = "گیم لوڈ ہو رہی ہے…";
@@ -163,6 +288,7 @@
         createUnityInstance(canvas, config, value => { progress.value = value; })
           .then(game => {
             linkTouchInput(game);
+            tiltBridge.link(game);
             loading.hidden = true;
             canvas.focus();
           })
