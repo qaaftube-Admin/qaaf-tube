@@ -1,0 +1,2994 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>قاف کینوس — عربی خطاطی اور کلرنگ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Bebas+Neue&family=Inter:wght@500;600;700&family=Noto+Naskh+Arabic:wght@500;600;700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Official Qaaf Tube Font Rules */
+@font-face {
+  font-family: 'KFGQPC Uthman Taha Naskh';
+  src: local('KFGQPC Uthman Taha Naskh'), local('Uthman Taha'), local('KFGQPC Uthmanic Script HAFS');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Jameel Noori Nastaleeq';
+  src: local('Jameel Noori Nastaleeq'), local('JameelNooriNastaleeq'), local('Jameel Noori Nastaleeq Regular');
+  font-display: swap;
+}
+
+.font-quran {
+  font-family: 'KFGQPC Uthman Taha Naskh', 'Uthman Taha', 'Noto Naskh Arabic', 'Amiri', serif !important;
+}
+.font-urdu {
+  font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Naskh Arabic', serif !important;
+}
+.font-arabic {
+  font-family: 'Noto Naskh Arabic', 'Amiri', serif !important;
+}
+.font-english {
+  font-family: 'Inter', sans-serif !important;
+}
+.font-bebas {
+  font-family: 'Bebas Neue', 'Inter', sans-serif !important;
+  letter-spacing: 0.05em;
+}
+
+/* Exact Crisp Light Color Scheme from Qaaf Canvas Reference */
+:root {
+  --bg: #EDF4F1;
+  --card: #FFFFFF;
+  --paper: #FFFDF7;
+  --ink: #0F2E2A;
+  --mut: #4D6A62;
+  --acc: #0E7C66;
+  --acc-dark: #0A5E4D;
+  --acc-soft: #E1F2EC;
+  --gold: #C7922B;
+  --gold-soft: #FDF5E3;
+  --line: #D7E5DF;
+  --line-strong: #B6CEC4;
+  --shadow-card: 0 4px 16px rgba(15, 46, 42, 0.06);
+  --shadow-float: 0 12px 32px rgba(15, 46, 42, 0.14);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Naskh Arabic', serif;
+  font-size: 15px;
+  line-height: 1.65;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+html[lang="en"], html[lang="en"] body {
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+html[lang="en"] .home-title, html[lang="en"] .cat-title, html[lang="en"] .stage-card-name,
+html[lang="en"] .pill-btn, html[lang="en"] .mode-tabs button, html[lang="en"] .action-btn,
+html[lang="en"] .hud-chip {
+  font-weight: 600;
+}
+html[lang="en"] .home-title { font-size: clamp(26px, 4vw, 32px); }
+html[lang="en"] .cat-title { font-size: 19px; }
+html[lang="en"] .stage-card-name { font-size: 14px; line-height: 1.4; }
+html[lang="en"] .ayah-audio-btn { left: auto; right: 10px; }
+
+html[lang="ar"], html[lang="ar"] body {
+  font-family: 'Noto Naskh Arabic', 'Amiri', serif;
+  font-size: 16px;
+  line-height: 1.6;
+}
+html[lang="ar"] .home-title, html[lang="ar"] .cat-title, html[lang="ar"] .stage-card-name,
+html[lang="ar"] .pill-btn, html[lang="ar"] .mode-tabs button, html[lang="ar"] .action-btn {
+  font-weight: 600;
+}
+html[lang="ar"] .home-title { font-size: clamp(28px, 4vw, 34px); }
+html[lang="ar"] .cat-title { font-size: 20px; }
+html[lang="ar"] .stage-card-name { font-size: 15px; line-height: 1.5; }
+
+/* Explicit 3-Language Switcher Pill (اردو | EN | عربي) */
+.lang-seg {
+  display: inline-flex;
+  align-items: center;
+  background: var(--line);
+  border-radius: 999px;
+  padding: 2px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.lang-seg button {
+  border: 0;
+  background: transparent;
+  color: var(--mut);
+  font-family: 'Inter', 'Noto Naskh Arabic', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.lang-seg button.on {
+  background: var(--card);
+  color: var(--acc);
+  box-shadow: 0 2px 6px rgba(15, 46, 42, 0.1);
+}
+
+.view-screen {
+  width: 100%;
+  height: 100%;
+  display: none;
+  flex-direction: column;
+}
+
+.view-screen.active { display: flex; }
+
+/* =========================================================
+   HOME SCREEN (4 Categories, 10 Crisp Stages, Proportional Big Art)
+   ========================================================= */
+.home-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px clamp(14px, 4vw, 36px) 44px;
+  touch-action: pan-y;
+}
+
+.home-wrap {
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.home-banner {
+  background: linear-gradient(135deg, #095C4B 0%, #0E7C66 52%, #139A7E 100%);
+  border: 2px solid rgba(242, 201, 76, 0.6);
+  border-radius: 24px;
+  padding: 16px 18px 14px;
+  box-shadow: 0 10px 26px rgba(14, 124, 102, 0.22);
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.home-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 14% 20%, rgba(242, 201, 76, 0.22), transparent 44%),
+              radial-gradient(circle at 88% 85%, rgba(255, 255, 255, 0.12), transparent 46%);
+  pointer-events: none;
+}
+
+.home-hd {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.home-title {
+  font-size: clamp(26px, 6.2vw, 42px);
+  font-weight: 400;
+  color: #FFFFFF;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-shadow: 0 2px 8px rgba(7, 46, 38, 0.28);
+}
+
+.home-hd-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.home-banner .lang-seg {
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+.home-banner .lang-seg button {
+  color: rgba(255, 255, 255, 0.92);
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.home-banner .lang-seg button.on {
+  background: #FFFFFF;
+  color: var(--acc);
+}
+
+.star-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1.5px solid #F2C94C;
+  border-radius: 999px;
+  padding: 2px 12px;
+  font-size: 16px;
+  color: var(--ink);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.progress-track {
+  position: relative;
+  z-index: 1;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #F2C94C, #FDE68A);
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.home-sub {
+  position: relative;
+  z-index: 1;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: clamp(15px, 3.6vw, 19px);
+  font-weight: 400;
+  margin-top: 8px;
+  line-height: 1.6;
+}
+
+/* CATEGORY MEDALS STRIP */
+.medals-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  margin-bottom: 6px;
+  scrollbar-width: none;
+}
+.medals-strip::-webkit-scrollbar { display: none; }
+.medal-chip {
+  flex: 1 0 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 8px 7px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--mut);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.medal-chip.unlocked {
+  background: linear-gradient(180deg, #FFFDF5, #FEF3C7);
+  border-color: #EAB308;
+  color: var(--ink);
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.16);
+}
+.medal-chip:active { transform: scale(0.97); }
+.medal-chip-ico { font-size: 22px; line-height: 1.1; filter: grayscale(0.9); opacity: 0.55; }
+.medal-chip.unlocked .medal-chip-ico { filter: none; opacity: 1; }
+.medal-chip-name { font-size: 13px; line-height: 1.45; white-space: nowrap; }
+.medal-chip-prog { font-size: 12px; color: var(--gold); }
+
+/* MEDAL CERTIFICATE MODAL */
+.medal-card {
+  width: min(460px, 94vw);
+  background: var(--card);
+  border: 2px solid #EAB308;
+  border-radius: 26px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+  box-shadow: var(--shadow-float);
+}
+.medal-canvas-wrap {
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1.5px solid var(--line);
+  background: #FFFDF7;
+}
+.medal-canvas-wrap canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.medal-name-input {
+  width: 100%;
+  padding: 8px 14px;
+  border-radius: 14px;
+  border: 1.8px solid var(--line-strong);
+  background: #F9FCFB;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  text-align: center;
+  outline: none;
+}
+.medal-name-input:focus { border-color: var(--acc); }
+
+.cat-title {
+  font-size: 30px;
+  font-weight: 400;
+  color: var(--gold);
+  margin: 22px 0 10px;
+  line-height: 1.55;
+}
+
+.stage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+}
+
+.stage-card {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 24px;
+  padding: 10px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: center;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stage-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--acc);
+}
+
+.stage-card svg {
+  width: 100%;
+  aspect-ratio: 1;
+  background: var(--paper);
+  border-radius: 16px;
+  display: block;
+}
+
+.stage-card-name {
+  display: block;
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--ink);
+  line-height: 1.7;
+  margin-top: 6px;
+}
+
+.stage-card-stars {
+  color: var(--gold);
+  font-style: normal;
+  font-size: 17px;
+  letter-spacing: 3px;
+  line-height: 1.2;
+}
+
+/* =========================================================
+   STUDIO VIEW (Bold Crisp Text, Thick 2px Borders, Light Theme)
+   ========================================================= */
+.studio-shell {
+  width: 100%;
+  height: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px 8px;
+  gap: 6px;
+}
+
+.studio-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  z-index: 30;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 22px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.pill-btn:hover { border-color: var(--acc); }
+
+.pill-btn.icon-only {
+  width: 36px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+/* Bold Segmented Mode Tabs (رنگ بھرو | نقطوں پر | خود بناؤ) */
+.mode-tabs {
+  flex: 1;
+  display: flex;
+  background: var(--line);
+  border-radius: 26px;
+  padding: 4px;
+  gap: 3px;
+}
+
+.mode-tabs button {
+  flex: 1;
+  min-height: 32px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: var(--mut);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  cursor: pointer;
+  white-space: nowrap;
+  padding: 0 8px;
+  transition: all 0.16s ease;
+}
+
+.mode-tabs button.on {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(15, 46, 42, 0.1);
+}
+
+/* CRISP BOLD AYAH / HADITH CARD (Matches image_aedf3f.png!) */
+.ayah-card {
+  position: relative;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  padding: 5px 42px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.ayah-topic {
+  font-size: 12.5px;
+  color: var(--mut);
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.ayah-arabic {
+  font-size: clamp(20px, 3vw, 27px);
+  font-weight: 400;
+  color: var(--gold);
+  line-height: 1.45;
+}
+
+.ayah-trans {
+  font-size: 14.5px;
+  font-weight: 400;
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.ayah-ref {
+  font-size: 11.5px;
+  color: var(--mut);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.ayah-audio-btn {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid #EBD095;
+  background: var(--gold-soft);
+  color: var(--gold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.ayah-audio-btn:hover, .ayah-audio-btn.speaking {
+  background: var(--gold);
+  color: #FFFFFF;
+}
+
+/* CANVAS STAGE */
+.canvas-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border-radius: 26px;
+  overflow: hidden;
+  background: var(--paper);
+  border: 2px solid var(--line);
+}
+
+.canvas-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.canvas-zoom-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.canvas-zoom-layer canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#paperCanvas { z-index: 1; pointer-events: none; }
+#paintCanvas { z-index: 2; }
+#guideCanvas { z-index: 3; pointer-events: none; }
+#fxCanvas { z-index: 4; pointer-events: none; }
+
+/* Corner Controls */
+.hud-left {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.hud-chip.on {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #FFFFFF;
+}
+
+.hud-icon-only {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+}
+
+.zoom-reset-chip {
+  display: none;
+  background: var(--gold-soft) !important;
+  border-color: var(--gold) !important;
+  color: var(--gold) !important;
+}
+.zoom-reset-chip.visible { display: inline-flex; }
+
+.mini-ref-card {
+  position: absolute;
+  top: 44px;
+  left: 10px;
+  z-index: 11;
+  width: 66px;
+  height: 66px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1.8px solid #C7DBD3;
+  box-shadow: 0 3px 10px rgba(15, 46, 42, 0.08);
+  pointer-events: none;
+  overflow: hidden;
+  transition: width 0.16s ease, height 0.16s ease;
+}
+.mini-ref-card.large {
+  width: 80px;
+  height: 80px;
+}
+.mini-ref-card canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.trace-iconic-bar {
+  position: absolute;
+  right: 10px;
+  bottom: 7px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1.5px solid var(--line);
+}
+
+.trace-icon-btn {
+  width: 30px;
+  height: 28px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--mut);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.trace-icon-btn.active {
+  background: var(--acc);
+  color: #FFFFFF;
+}
+
+.size-rail {
+  position: absolute;
+  right: 10px;
+  top: 12px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 2px solid var(--line);
+}
+
+.size-preview-dot {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.size-preview-dot span {
+  display: block;
+  border-radius: 50%;
+  background: var(--acc);
+}
+
+.size-vertical-wrap {
+  width: 22px;
+  height: 94px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.size-vertical-wrap input[type="range"] {
+  width: 90px;
+  transform: rotate(-90deg);
+  accent-color: var(--acc);
+  cursor: pointer;
+}
+
+.live-score-badge {
+  position: absolute;
+  bottom: 8px;
+  left: 10px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 1px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1.5px solid var(--line);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 400;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.live-score-badge .score-num {
+  color: var(--gold);
+  font-size: 17px;
+  margin: 0 2px;
+}
+
+/* BOTTOM CONTROLS */
+.bottom-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  z-index: 30;
+}
+
+.brush-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 10px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.brush-bar::-webkit-scrollbar { display: none; }
+
+.color-orb-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 0 0 3px var(--gold);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.color-orb-btn::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--acc);
+}
+
+.bar-sep {
+  width: 2px;
+  height: 22px;
+  background: var(--line);
+  flex-shrink: 0;
+  margin: 0 2px;
+}
+
+.brush-icon-btn {
+  width: 38px;
+  height: 36px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: transparent;
+  color: var(--mut);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.brush-icon-btn.active {
+  background: var(--acc);
+  border-color: var(--acc-dark);
+  color: #FFFFFF;
+}
+
+.action-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.action-row::-webkit-scrollbar { display: none; }
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 13px;
+  border-radius: 20px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.action-btn.primary {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: #FFFFFF;
+  padding: 0 18px;
+}
+
+@keyframes checkPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.45), 0 4px 12px rgba(217, 119, 6, 0.25);
+    filter: brightness(1);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(217, 119, 6, 0), 0 6px 16px rgba(245, 158, 11, 0.45);
+    filter: brightness(1.08);
+  }
+}
+
+.action-btn.check-cta {
+  background: linear-gradient(135deg, #D97706, #F59E0B);
+  border-color: #B45309;
+  color: #FFFFFF;
+  padding: 0 18px;
+  animation: checkPulse 2.2s ease-in-out infinite;
+}
+
+/* POPOVER & MODALS */
+.popover {
+  position: fixed;
+  bottom: 114px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(330px, 92vw);
+  background: var(--card);
+  border: 2px solid var(--line-strong);
+  border-radius: 24px;
+  padding: 14px;
+  box-shadow: var(--shadow-float);
+  z-index: 80;
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+.popover.open { display: flex; }
+
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  justify-items: center;
+}
+
+.swatch {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid var(--card);
+  box-shadow: 0 0 0 2px var(--line-strong);
+  cursor: pointer;
+}
+.swatch.active { box-shadow: 0 0 0 4px var(--gold); }
+
+.pop-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 2px solid var(--line);
+  padding-top: 10px;
+}
+
+.pop-slider-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.pop-slider-row input[type="range"] { flex: 1; accent-color: var(--acc); }
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 46, 42, 0.5);
+  backdrop-filter: blur(6px);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-backdrop.open { display: flex; }
+
+.result-card, .album-card {
+  width: min(440px, 94vw);
+  background: var(--card);
+  border: 2px solid var(--line-strong);
+  border-radius: 28px;
+  padding: 22px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  box-shadow: var(--shadow-float);
+}
+
+.album-card {
+  width: min(680px, 95vw);
+  max-height: 82vh;
+  align-items: stretch;
+  text-align: inherit;
+}
+
+.result-stars { font-size: 38px; color: var(--gold); letter-spacing: 6px; line-height: 1.2; }
+
+.result-scores-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.score-box {
+  background: var(--bg);
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  padding: 10px;
+}
+
+.score-box-lbl { font-size: 14px; color: var(--mut); display: block; }
+.score-box-val { font-size: 34px; color: var(--acc); line-height: 1.1; }
+
+.result-ayah {
+  width: 100%;
+  background: var(--gold-soft);
+  border: 2px solid #EBD095;
+  border-radius: 18px;
+  padding: 10px 14px;
+}
+
+.album-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.album-item {
+  background: var(--bg);
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.album-item img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: var(--paper); }
+
+.toast {
+  position: fixed;
+  bottom: 114px;
+  left: 50%;
+  transform: translateX(-50%) translateY(14px);
+  background: var(--ink);
+  color: #FFFFFF;
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.2s ease;
+  z-index: 120;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+html[lang="en"] .pill-btn, html[lang="en"] .mode-tabs button, html[lang="en"] .action-btn { font-size: 14.5px; }
+html[lang="en"] .ayah-trans { font-size: 15px; }
+html[lang="en"] .hud-chip, html[lang="en"] .live-score-badge { font-size: 13px; }
+html[lang="ar"] .pill-btn, html[lang="ar"] .mode-tabs button, html[lang="ar"] .action-btn { font-size: 15.5px; }
+html[lang="ar"] .ayah-trans { font-size: 16.5px; }
+
+@media (max-width: 600px) {
+  .studio-shell { padding: 5px 6px 6px; gap: 5px; }
+  .pill-btn { min-height: 32px; padding: 0 9px; font-size: 13px; }
+  .pill-btn.icon-only { width: 32px; }
+  .mode-tabs { padding: 3px; }
+  .mode-tabs button { min-height: 28px; font-size: 13px; padding: 0 4px; }
+  .ayah-card { padding: 4px 38px; border-radius: 14px; }
+  .ayah-topic, .ayah-ref { display: none; }
+  .ayah-arabic { font-size: 20px; line-height: 1.35; }
+  .ayah-trans { font-size: 13px; line-height: 1.35; }
+  .brush-bar { padding: 4px 8px; gap: 4px; }
+  .color-orb-btn { width: 32px; height: 32px; }
+  .brush-icon-btn { width: 32px; height: 32px; }
+  .lang-seg button { font-size: 11px; height: 24px; padding: 0 6px; }
+  .action-btn { min-height: 31px; padding: 0 10px; font-size: 13px; }
+  .action-btn.primary { padding: 0 14px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== SCREEN 1: HOME GALLERY (4 CATEGORIES, 10 STAGES) ==================== -->
+<div class="view-screen active" id="homeScreen">
+  <div class="home-scroll">
+    <div class="home-wrap">
+      <div class="home-banner">
+        <div class="home-hd">
+          <h1 class="home-title" id="uiHomeTitle">قاف کینوس</h1>
+          <div class="home-hd-right">
+            <div class="lang-seg" role="group" aria-label="Language">
+              <button data-setlang="ur" class="on">اردو</button>
+              <button data-setlang="en">EN</button>
+              <button data-setlang="ar">عربي</button>
+            </div>
+            <div class="star-pill">
+              <span style="color:var(--gold);">★</span>
+              <span class="font-bebas" id="uiTotalStars">0 / 90</span>
+            </div>
+          </div>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="homeProgressFill"></div></div>
+        <p class="home-sub" id="uiHomeSub">آیات اور احادیث کے ساتھ رنگ بھرو، عربی خطاطی اور اچھے اخلاق سیکھو</p>
+      </div>
+      <div class="medals-strip" id="homeMedals"></div>
+      <div id="homeCategories"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SCREEN 2: STUDIO CANVAS ==================== -->
+<div class="view-screen" id="studioScreen">
+  <div class="studio-shell">
+
+    <!-- TOP BAR -->
+    <header class="studio-top">
+      <button class="pill-btn" id="btnBackHome"><span id="uiBackLabel">← واپس</span></button>
+      <div class="mode-tabs" role="group" aria-label="ڈرائنگ موڈ">
+        <button class="on" data-drawmode="outline" id="segOutline">رنگ بھرو</button>
+        <button data-drawmode="dotted" id="segDotted">نقطوں پر</button>
+        <button data-drawmode="copy" id="segCopy">خود بناؤ</button>
+      </div>
+      <button class="pill-btn icon-only" id="btnAlbum" title="میرا البم">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- CRISP BOLD AYAH / HADITH CARD -->
+    <div class="ayah-card">
+      <div class="ayah-topic" id="ayahTopic">والدین کی خدمت</div>
+      <div class="ayah-arabic font-quran" id="ayahArabic">وَبِالْوَالِدَيْنِ إِحْسَانًا</div>
+      <div class="ayah-trans" id="ayahTrans">اور والدین کے ساتھ نیک سلوک کرو</div>
+      <div class="ayah-ref" id="ayahRef">سورۃ البقرہ ۸۳</div>
+
+      <button class="ayah-audio-btn" id="btnPlayAudio" title="عربی تلفظ اور ترجمہ سنیں">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- MAIN DRAWING & ARABIC CALLIGRAPHY CANVAS -->
+    <section class="canvas-stage">
+      <div class="hud-left">
+        <button class="hud-chip on" id="btnLockInside" title="ایزی موڈ: رنگ لکیروں کے اندر رہے گا">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span id="uiLockLabel">ایزی موڈ</span>
+        </button>
+        <button class="hud-chip hud-icon-only" id="btnPalmReject" title="صرف اسٹائلس پین">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+        </button>
+        <button class="hud-chip hud-icon-only on" id="btnFoley" title="برش کی قدرتی آواز">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+        <button class="hud-chip zoom-reset-chip" id="btnResetZoom" title="زوم ری سیٹ">
+          <span id="uiZoomPct" class="font-bebas" style="font-size:15px;">100%</span>
+        </button>
+      </div>
+
+      <div class="trace-iconic-bar" role="group" aria-label="خطاطی کا انداز">
+        <button class="trace-icon-btn active" data-trace="dots" title="باریک نقطے">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="2.5 3.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/></svg>
+        </button>
+        <button class="trace-icon-btn" data-trace="ghost" title="ہلکا سایہ">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.8" fill="currentColor" opacity="0.5"/></svg>
+        </button>
+        <button class="trace-icon-btn" data-trace="free" title="آزاد مشق">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M4 20h16"/><path d="M12 4l4 4-7 7H5v-4l7-7z"/></svg>
+        </button>
+      </div>
+
+      <div class="size-rail">
+        <div class="size-preview-dot"><span id="sizePreviewCircle" style="width:12px;height:12px;"></span></div>
+        <div class="size-vertical-wrap">
+          <input type="range" id="sizeSliderQuick" min="6" max="54" value="22" aria-label="برش سائز">
+        </div>
+      </div>
+
+      <div class="live-score-badge">
+        <span id="uiLiveDrawLbl">تصویر: <strong class="score-num font-bebas">—/10</strong></span>
+        <span>•</span>
+        <span id="uiLiveCalLbl">خطاطی: <strong class="score-num font-bebas">—/10</strong></span>
+      </div>
+
+      <div class="mini-ref-card" id="miniRefCard" aria-hidden="true">
+        <canvas id="miniRefCanvas"></canvas>
+      </div>
+
+      <div class="canvas-wrapper" id="canvasWrapper">
+        <div class="canvas-zoom-layer" id="canvasZoomLayer">
+          <canvas id="paperCanvas"></canvas>
+          <canvas id="paintCanvas"></canvas>
+          <canvas id="guideCanvas"></canvas>
+          <canvas id="fxCanvas"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOTTOM BRUSH & ACTION BAR -->
+    <footer class="bottom-controls">
+      <div class="brush-bar">
+        <button class="color-orb-btn" id="btnColorBox" title="رنگوں کا باکس" style="background:#D92638;"></button>
+        <div class="bar-sep"></div>
+        <button class="brush-icon-btn active" data-brush="crayon" title="مومی کریون">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+        </button>
+        <button class="brush-icon-btn" data-brush="spray" title="ایئر برش سپرے">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="5" cy="6" r="1.2" fill="currentColor"/><circle cx="9" cy="4" r="1.2" fill="currentColor"/><circle cx="5" cy="11" r="1.2" fill="currentColor"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><rect x="13" y="8" width="7" height="13" rx="2"/><path d="M15 8V5h3v3"/></svg>
+        </button>
+        <button class="brush-icon-btn" data-brush="watercolor" title="آبی رنگ">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        </button>
+        <button class="brush-icon-btn" data-brush="qalam" title="عربی خطاطی قلم">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/></svg>
+        </button>
+        <button class="brush-icon-btn" data-brush="marker" title="موٹا مارکر">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+        </button>
+        <button class="brush-icon-btn" data-brush="glitter" title="سنہری چمک">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
+        </button>
+        <button class="brush-icon-btn" data-brush="eraser" title="اسمارٹ ربر">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/></svg>
+        </button>
+      </div>
+
+      <div class="action-row">
+        <button class="action-btn check-cta" id="btnCheckArt"><span id="uiCheckLabel">چیک کرو ✓</span></button>
+        <button class="action-btn" id="btnUndo"><span id="uiUndoLabel">پچھلا رنگ ہٹاؤ</span></button>
+        <button class="action-btn" id="btnClear"><span id="uiClearLabel">صاف کرو</span></button>
+        <button class="action-btn" id="btnSaveArt"><span id="uiSaveLabel">محفوظ کرو</span></button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<!-- SINGLE POPOVER COLOR & SIZE BOX -->
+<div class="popover" id="colorPopover">
+  <div class="color-grid" id="colorPalette"></div>
+  <div class="pop-sliders">
+    <label class="pop-slider-row">
+      <span id="uiSizeLabel">سائز</span>
+      <input type="range" id="sizeSlider" min="6" max="54" value="22">
+    </label>
+    <label class="pop-slider-row">
+      <span id="uiOpacityLabel">گہرائی</span>
+      <input type="range" id="opacitySlider" min="25" max="100" value="90">
+    </label>
+  </div>
+</div>
+
+<!-- INSPECTION SCORECARD MODAL -->
+<div class="modal-backdrop" id="resultModal">
+  <div class="result-card">
+    <div class="result-stars" id="resultStars">★★★</div>
+    <div id="resultFeedback" style="font-size:17px;">ماشاءاللہ! کمال کر دیا!</div>
+    <div class="result-scores-row">
+      <div class="score-box">
+        <span class="score-box-lbl" id="resDrawTitle">تصویر کے نمبر</span>
+        <span class="score-box-val font-bebas" id="resDrawVal">9 / 10</span>
+      </div>
+      <div class="score-box">
+        <span class="score-box-lbl" id="resCalTitle">عربی خطاطی کے نمبر</span>
+        <span class="score-box-val font-bebas" id="resCalVal">9 / 10</span>
+      </div>
+    </div>
+    <div class="result-ayah">
+      <div id="resAyahAr" class="font-quran" style="font-size:22px;color:var(--gold);line-height:1.6;"></div>
+      <div id="resAyahTr" style="font-size:14px;color:var(--ink);"></div>
+    </div>
+    <div class="action-row">
+      <button class="action-btn check-cta" id="btnOpenResultMedal" style="display:none;">🏅 تمغہ حاصل کریں</button>
+      <button class="action-btn" id="btnContinueArt">مزید بہتر بنائیں</button>
+      <button class="action-btn primary" id="btnNextLesson">اگلا سبق</button>
+    </div>
+  </div>
+</div>
+
+<!-- MY ART ALBUM MODAL -->
+<div class="modal-backdrop" id="albumModal">
+  <div class="album-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2 id="uiModalTitle" style="color:var(--acc);font-size:22px;">میرا اسلامی آرٹ البم</h2>
+      <button class="pill-btn" id="btnCloseAlbum">بند کریں</button>
+    </div>
+    <div class="album-grid" id="albumGrid"></div>
+  </div>
+</div>
+
+<!-- CATEGORY MEDAL & SHAREABLE CERTIFICATE MODAL -->
+<div class="modal-backdrop" id="medalModal">
+  <div class="medal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2 id="uiMedalModalTitle" style="color:var(--gold);font-size:22px;font-weight:400;">🏅 مبارکباد! نیا تمغہ</h2>
+      <button class="pill-btn" id="btnCloseMedal">بند کریں</button>
+    </div>
+    <div class="medal-canvas-wrap">
+      <canvas id="medalCanvas" width="720" height="500"></canvas>
+    </div>
+    <input type="text" class="medal-name-input" id="medalChildName" maxlength="28" placeholder="یہاں اپنا نام لکھیں...">
+    <div class="action-row">
+      <button class="action-btn primary" id="btnSaveMedal">محفوظ کریں</button>
+      <button class="action-btn check-cta" id="btnShareMedal">شیئر کریں</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialLang = ['ur', 'en', 'ar'].includes(urlParams.get('lang')) ? urlParams.get('lang') : 'ur';
+  const LANG_ORDER = ['ur', 'en', 'ar'];
+
+  const circ = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+
+  const UI_STRINGS = {
+    ur: {
+      homeTitle: 'قاف کینوس',
+      homeSub: 'آیات اور احادیث کے ساتھ رنگ بھرو، عربی خطاطی اور اچھے اخلاق سیکھو',
+      back: '← واپس', langShort: 'اردو',
+      outline: 'رنگ بھرو', dotted: 'نقطوں پر', copy: 'خود بناؤ',
+      easyMode: 'ایزی موڈ', size: 'سائز', opacity: 'گہرائی',
+      check: 'چیک کرو ✓', undo: 'واپس لو', clear: 'صاف کرو', save: 'محفوظ کرو',
+      drawScoreLbl: 'تصویر', calScoreLbl: 'خطاطی',
+      resDrawTitle: 'تصویر کے نمبر', resCalTitle: 'عربی خطاطی کے نمبر',
+      continueBtn: 'مزید بہتر بنائیں', nextBtn: 'اگلا سبق',
+      modalTitle: 'میرا اسلامی آرٹ البم', close: 'بند کریں', download: 'ڈاؤن لوڈ',
+      emptyAlbum: 'ابھی کوئی تصویر محفوظ نہیں کی گئی۔ رنگ بھریں اور محفوظ کرو دبائیں!',
+      savedToast: 'ماشاءاللہ! تصویر البم میں محفوظ ہو گئی',
+      clearedToast: 'نیا صاف کاغذ تیار ہے',
+      refDrawLbl: 'نمونہ',
+      refWriteLbl: 'یہ لکھیں',
+      praise: ['پہلے رنگ بھرو اور عربی لفظ لکھو', 'اچھی شروعات! باقی حصوں پر بھی رنگ بھرو', 'شاباش! بہت خوب کوشش کی', 'ماشاءاللہ! کمال کر دیا!']
+    },
+    en: {
+      homeTitle: 'Qaaf Canvas',
+      homeSub: 'Color with Quran & Hadith, learn Arabic calligraphy and good character',
+      back: '← Back', langShort: 'EN',
+      outline: 'Color', dotted: 'Trace Dots', copy: 'Draw Own',
+      easyMode: 'Easy Mode', size: 'Size', opacity: 'Flow',
+      check: 'Check ✓', undo: 'Undo', clear: 'Clear', save: 'Save',
+      drawScoreLbl: 'Drawing', calScoreLbl: 'Calligraphy',
+      resDrawTitle: 'Drawing Score', resCalTitle: 'Calligraphy Score',
+      continueBtn: 'Improve', nextBtn: 'Next Stage',
+      modalTitle: 'My Islamic Art Album', close: 'Close', download: 'Download',
+      emptyAlbum: 'No artwork saved yet. Color the drawing and tap Save!',
+      savedToast: 'MashaAllah! Saved to your Album',
+      clearedToast: 'Fresh paper ready',
+      refDrawLbl: 'Sample',
+      refWriteLbl: 'Write this',
+      praise: ['Color the picture and trace the Arabic word first', 'Good start! Keep coloring and tracing', 'Well done! Very nice work', 'MashaAllah! Outstanding work!']
+    },
+    ar: {
+      homeTitle: 'كانفس قاف',
+      homeSub: 'لوّن مع الآيات والأحاديث وتعلّم الخط العربي والأخلاق الحسنة',
+      back: '← رجوع', langShort: 'عربي',
+      outline: 'تلوين', dotted: 'نقاط', copy: 'ارسم بنفسك',
+      easyMode: 'الوضع السهل', size: 'الحجم', opacity: 'الكثافة',
+      check: 'تحقق ✓', undo: 'تراجع', clear: 'مسح', save: 'حفظ',
+      drawScoreLbl: 'الرسم', calScoreLbl: 'الخط',
+      resDrawTitle: 'درجة الرسم', resCalTitle: 'درجة الخط',
+      continueBtn: 'تحسين', nextBtn: 'المرحلة التالية',
+      modalTitle: 'ألبوم رسوماتي', close: 'إغلاق', download: 'تنزيل',
+      emptyAlbum: 'لا توجد رسومات محفوظة بعد!',
+      savedToast: 'ما شاء الله! تم الحفظ في الألبوم',
+      clearedToast: 'ورقة جديدة جاهزة',
+      refDrawLbl: 'النموذج',
+      refWriteLbl: 'اكتب هذه',
+      praise: ['لوّن الرسمة واكتب الكلمة العربية أولاً', 'بداية جميلة! أكمل التلوين', 'أحسنت! عمل رائع جداً', 'ما شاء الله! إبداع وممتاز!']
+    }
+  };
+
+  const CATS = [
+    { ur: 'حقوق اور حسنِ سلوک', en: 'Rights & Kindness', ar: 'الحقوق والإحسان' },
+    { ur: 'خیرات، صدقہ اور برکت', en: 'Charity & Blessing', ar: 'الصدقة والبركة' },
+    { ur: 'اخلاق اور پاکیزگی', en: 'Character & Purity', ar: 'الأخلاق والطهارة' },
+    { ur: 'نعمتیں اور قدرتِ الٰہی', en: 'Blessings & Creation', ar: 'النِّعم وآيات الله' },
+    { ur: 'عبادت، علم اور ذکر', en: 'Worship, Knowledge & Dhikr', ar: 'العبادة والعلم والذكر' }
+  ];
+
+  // 30 Authentic Stages: Verified Quranic Verses + Sahih Bukhari / Sahih Muslim Ahadith
+  const STAGES = [
+    // ===== CATEGORY 0: حقوق اور حسنِ سلوک (6) =====
+    {
+      cat: 0, id: 'parents', isQuran: true,
+      title: { ur: 'والدین کی خدمت', en: 'Serving Parents', ar: 'بر الوالدين' },
+      arabicMain: 'وَبِالْوَالِدَيْنِ إِحْسَانًا',
+      arabicTrace: 'إِحْسَانًا',
+      trans: { ur: 'اور والدین کے ساتھ نیک سلوک کرو', en: 'And be dutiful and good to parents', ar: 'وَبِالْوَالِدَيْنِ إِحْسَانًا' },
+      ref: { ur: 'سورۃ البقرہ ۸۳', en: 'Surah Al-Baqarah 2:83', ar: 'سورة البقرة ٨٣' },
+      vb: [0, 0, 200], defaultColor: '#D92638',
+      paths: [
+        ['M100 176C28 120 18 68 54 48c23-12 41 0 46 18 5-18 23-30 46-18 36 20 26 72-46 128z', '#D92638'],
+        ['M100 148C60 116 54 86 75 75c13-7 22 0 25 10 3-10 12-17 25-10 21 11 15 41-25 73z', '#DB2777']
+      ]
+    },
+    {
+      cat: 0, id: 'neighbor', isQuran: true,
+      title: { ur: 'پڑوسی کا حق', en: 'Rights of Neighbors', ar: 'حق الجار' },
+      arabicMain: 'وَالْجَارِ ذِي الْقُرْبَىٰ وَالْجَارِ الْجُنُبِ',
+      arabicTrace: 'الْجَارِ',
+      trans: { ur: 'قریبی پڑوسی اور دور کے پڑوسی، سب کے ساتھ اچھا سلوک کرو', en: 'Be kind to near neighbors and distant neighbors', ar: 'الإحسان إلى الجار القريب والبعيد' },
+      ref: { ur: 'سورۃ النساء ۳۶', en: 'Surah An-Nisa 4:36', ar: 'سورة النساء ٣٦' },
+      vb: [0, 0, 200], defaultColor: '#F2C94C',
+      paths: [
+        ['M24 104h72v68H24z', '#F2C94C'],
+        ['M14 108L60 62l46 46z', '#D92638'],
+        ['M104 118h72v54h-72z', '#29964B'],
+        ['M96 122l44-40 44 40z', '#0E7C66'],
+        ['M50 134h20v38H50z', '#7C4A26']
+      ]
+    },
+    {
+      cat: 0, id: 'brotherhood', isQuran: true,
+      title: { ur: 'بھائی چارہ', en: 'Brotherhood', ar: 'الأخوة الإيمانية' },
+      arabicMain: 'إِنَّمَا الْمُؤْمِنُونَ إِخْوَةٌ',
+      arabicTrace: 'إِخْوَةٌ',
+      trans: { ur: 'بے شک سب ایمان والے آپس میں بھائی بھائی ہیں', en: 'The believers are but brothers', ar: 'إِنَّمَا الْمُؤْمِنُونَ إِخْوَةٌ' },
+      ref: { ur: 'سورۃ الحجرات ۱۰', en: 'Surah Al-Hujurat 49:10', ar: 'سورة الحجرات ١٠' },
+      vb: [0, 0, 200], defaultColor: '#0E7C66',
+      paths: [
+        ['M72 44L84 78L118 90L84 102L72 136L60 102L26 90L60 78Z', '#0E7C66'],
+        ['M134 66L144 94L172 104L144 114L134 142L124 114L96 104L124 94Z', '#F2C94C'],
+        ['M44 154Q100 132 156 154Q100 176 44 154Z', '#38BDF8']
+      ]
+    },
+    {
+      cat: 0, id: 'mercy', isQuran: false,
+      title: { ur: 'رحم دلی', en: 'Mercy & Compassion', ar: 'الرحمة' },
+      arabicMain: 'مَنْ لَا يَرْحَمُ لَا يُرْحَمُ',
+      arabicTrace: 'يَرْحَمُ',
+      trans: { ur: 'جو دوسروں پر رحم نہیں کرتا اس پر رحم نہیں کیا جاتا', en: 'Whoever does not show mercy will not be shown mercy', ar: 'مَنْ لَا يَرْحَمُ لَا يُرْحَمُ' },
+      ref: { ur: 'صحیح البخاری ۵۹۹۷', en: 'Sahih Al-Bukhari 5997', ar: 'صحيح البخاري ٥٩٩٧' },
+      vb: [0, 0, 200], defaultColor: '#38BDF8',
+      paths: [
+        ['M56 96a26 26 0 0 1 22-40a32 32 0 0 1 56 8a22 22 0 0 1 10 32z', '#38BDF8'],
+        ['M72 114c0 0-8 14-8 20a8 8 0 0 0 16 0c0-6-8-20-8-20z', '#2563EB'],
+        ['M104 118c0 0-8 14-8 20a8 8 0 0 0 16 0c0-6-8-20-8-20z', '#2563EB'],
+        ['M134 114c0 0-8 14-8 20a8 8 0 0 0 16 0c0-6-8-20-8-20z', '#2563EB'],
+        ['M36 168Q100 150 164 168v12H36z', '#29964B']
+      ]
+    },
+    {
+      cat: 0, id: 'justice', isQuran: true,
+      title: { ur: 'انصاف اور ترازو', en: 'Justice & Fairness', ar: 'العدل والقسط' },
+      arabicMain: 'وَأَقْسِطُوا إِنَّ اللَّهَ يُحِبُّ الْمُقْسِطِينَ',
+      arabicTrace: 'الْمُقْسِطِينَ',
+      trans: { ur: 'اور انصاف کرو، بے شک اللہ انصاف کرنے والوں سے محبت کرتا ہے', en: 'And act justly; indeed, Allah loves those who act justly', ar: 'وَأَقْسِطُوا إِنَّ اللَّهَ يُحِبُّ الْمُقْسِطِينَ' },
+      ref: { ur: 'سورۃ الحجرات ۹', en: 'Surah Al-Hujurat 49:9', ar: 'سورة الحجرات ٩' },
+      vb: [0, 0, 200], defaultColor: '#C7922B',
+      paths: [
+        ['M95 46h10v114H95z', '#7C4A26'],
+        [circ(100, 38, 9), '#C7922B'],
+        ['M54 160h92v15H54z', '#0E7C66'],
+        ['M36 62h128v10H36z', '#C7922B'],
+        ['M52 72L26 116 M52 72L78 116 M52 72L52 116', 'none'],
+        ['M148 72L122 116 M148 72L174 116 M148 72L148 116', 'none'],
+        ['M24 116h56c0 22-12 34-28 34s-28-12-28-34z', '#F2C94C'],
+        ['M120 116h56c0 22-12 34-28 34s-28-12-28-34z', '#F2C94C'],
+        ['M22 114h60v5H22z', '#C7922B'],
+        ['M118 114h60v5H118z', '#C7922B']
+      ]
+    },
+    {
+      cat: 0, id: 'salam', isQuran: false,
+      title: { ur: 'سلام پھیلانا', en: 'Spreading Salam', ar: 'إفشاء السلام' },
+      arabicMain: 'أَفْشُوا السَّلَامَ بَيْنَكُمْ',
+      arabicTrace: 'السَّلَامَ',
+      trans: { ur: 'اپنے درمیان سلام کو عام کرو', en: 'Spread the greeting of peace (Salam) among yourselves', ar: 'أَفْشُوا السَّلَامَ بَيْنَكُمْ' },
+      ref: { ur: 'صحیح مسلم ۵۴', en: 'Sahih Muslim 54', ar: 'صحيح مسلم ٥٤' },
+      vb: [0, 0, 200], defaultColor: '#0E7C66',
+      paths: [
+        ['M32 174V72Q100 22 168 72V174z', '#E1F2EC'],
+        ['M64 174V96Q100 62 136 96V174z', '#0E7C66'],
+        [circ(100, 46, 12), '#F2C94C']
+      ]
+    },
+
+    // ===== CATEGORY 1: خیرات، صدقہ اور برکت (6) =====
+    {
+      cat: 1, id: 'feed', isQuran: true,
+      title: { ur: 'کھانا کھلانا', en: 'Feeding Others', ar: 'إطعام الطعام' },
+      arabicMain: 'وَيُطْعِمُونَ الطَّعَامَ عَلَىٰ حُبِّهِ مِسْكِينًا وَيَتِيمًا',
+      arabicTrace: 'الطَّعَامَ',
+      trans: { ur: 'اور وہ اللہ کی محبت میں مسکین اور یتیم کو کھانا کھلاتے ہیں', en: 'And they give food in spite of love for it to the needy and orphan', ar: 'إطعام المسكين واليتيم حباً لله' },
+      ref: { ur: 'سورۃ الانسان ۸', en: 'Surah Al-Insan 76:8', ar: 'سورة الإنسان ٨' },
+      vb: [0, 0, 200], defaultColor: '#F07B16',
+      paths: [
+        ['M22 152a78 16 0 1 0 156 0a78 16 0 1 0-156 0z', '#0E7C66'],
+        ['M32 96c-14 0-18 16-4 22', 'none'],
+        ['M168 96c14 0 18 16 4 22', 'none'],
+        ['M32 96c4 44 28 60 68 60s64-16 68-60z', '#F07B16'],
+        ['M30 96a70 18 0 1 0 140 0a70 18 0 1 0-140 0z', '#C7922B'],
+        ['M44 96C48 64 70 52 100 52s52 12 56 44c-16 8-36 12-56 12s-40-4-56-12z', '#F2C94C'],
+        [circ(78, 78, 8) + circ(122, 80, 8), '#D92638'],
+        [circ(100, 72, 9), '#29964B'],
+        ['M54 124q46 14 92 0', 'none'],
+        ['M76 44q-6-10 2-18 M100 40q-6-10 2-18 M124 44q-6-10 2-18', 'none']
+      ]
+    },
+    {
+      cat: 1, id: 'charity', isQuran: true,
+      title: { ur: 'صدقہ اور برکت', en: 'Charity & Blessing', ar: 'الصدقة والبركة' },
+      arabicMain: 'كَمَثَلِ حَبَّةٍ أَنبَتَتْ سَبْعَ سَنَابِلَ',
+      arabicTrace: 'سَنَابِلَ',
+      trans: { ur: 'اللہ کی راہ میں خرچ کرنے کی مثال اس دانے جیسی ہے جس سے سات بالیاں اگیں', en: 'Like a grain of corn that sprouts seven ears of blessing', ar: 'مثل الإنفاق كحبة أنبتت سبع سنابل' },
+      ref: { ur: 'سورۃ البقرہ ۲۶۱', en: 'Surah Al-Baqarah 2:261', ar: 'سورة البقرة ٢٦١' },
+      vb: [0, 0, 200], defaultColor: '#29964B',
+      paths: [
+        ['M34 166Q100 144 166 166v16H34z', '#7C4A26'],
+        ['M95 72h10v86H95z', '#29964B'],
+        ['M96 128Q52 106 42 74Q74 88 96 116z', '#29964B'],
+        ['M104 128Q148 106 158 74Q126 88 104 116z', '#29964B'],
+        ['M100 22C84 36 82 64 100 84C118 64 116 36 100 22z', '#F2C94C'],
+        ['M66 44C54 58 56 80 74 92C86 76 82 54 66 44z', '#F07B16'],
+        ['M134 44C146 58 144 80 126 92C114 76 118 54 134 44z', '#F07B16'],
+        [circ(72, 168, 7) + circ(100, 170, 7) + circ(128, 168, 7), '#F2C94C']
+      ]
+    },
+    {
+      cat: 1, id: 'dates_sadaqah', isQuran: false,
+      title: { ur: 'کھجور کا صدقہ', en: 'Charity of a Date', ar: 'الصدقة بتمرة' },
+      arabicMain: 'اتَّقُوا النَّارَ وَلَوْ بِشِقِّ تَمْرَةٍ',
+      arabicTrace: 'تَمْرَةٍ',
+      trans: { ur: 'آگ سے بچو چاہے آدھی کھجور صدقہ کر کے ہی سہی', en: 'Protect yourself from the Fire even with half a date in charity', ar: 'اتَّقُوا النَّارَ وَلَوْ بِشِقِّ تَمْرَةٍ' },
+      ref: { ur: 'صحیح البخاری ۱۴۱۷', en: 'Sahih Al-Bukhari 1417', ar: 'صحيح البخاري ١٤١٧' },
+      vb: [0, 0, 200], defaultColor: '#7C4A26',
+      paths: [
+        ['M44 172q56-14 112 0v10H44z', '#29964B'],
+        ['M92 76q-4 48-8 96h32q-4-48-8-96z', '#7C4A26'],
+        ['M90 108h20 M88 128h24 M87 148h26', 'none'],
+        ['M100 72Q88 30 100 16Q112 30 100 72z', '#0E7C66'],
+        ['M100 72Q74 22 44 28Q70 48 100 72z', '#29964B'],
+        ['M100 72Q126 22 156 28Q130 48 100 72z', '#29964B'],
+        ['M100 74Q56 38 20 62Q58 68 100 74z', '#0E7C66'],
+        ['M100 74Q144 38 180 62Q142 68 100 74z', '#0E7C66'],
+        ['M100 76Q60 66 30 98Q66 86 100 76z', '#29964B'],
+        ['M100 76Q140 66 170 98Q134 86 100 76z', '#29964B'],
+        ['M92 78Q78 82 74 92 M108 78Q122 82 126 92', 'none'],
+        [circ(69, 96, 7) + circ(80, 96, 7) + circ(74, 106, 7) + circ(66, 106, 6) + circ(74, 115, 6), '#7C4A26'],
+        [circ(120, 96, 7) + circ(131, 96, 7) + circ(126, 106, 7) + circ(134, 106, 6) + circ(126, 115, 6), '#7C4A26']
+      ]
+    },
+    {
+      cat: 1, id: 'water_charity', isQuran: true,
+      title: { ur: 'پانی کی نعمت', en: 'Blessing of Water', ar: 'نعمة الماء' },
+      arabicMain: 'وَجَعَلْنَا مِنَ الْمَاءِ كُلَّ شَيْءٍ حَيٍّ',
+      arabicTrace: 'الْمَاءِ',
+      trans: { ur: 'اور ہم نے پانی سے ہر زندہ چیز کو بنایا', en: 'And We made from water every living thing', ar: 'وَجَعَلْنَا مِنَ الْمَاءِ كُلَّ شَيْءٍ حَيٍّ' },
+      ref: { ur: 'سورۃ الانبیاء ۳۰', en: 'Surah Al-Anbiya 21:30', ar: 'سورة الأنبياء ٣٠' },
+      vb: [0, 0, 200], defaultColor: '#38BDF8',
+      paths: [
+        ['M136 74h12c16 0 24 12 24 28s-8 28-24 28h-12v-11h10c9 0 14-7 14-17s-5-17-14-17h-10z', '#0E7C66'],
+        ['M46 56h92v82c0 16-14 28-46 28s-46-12-46-28z', '#E1F2EC'],
+        ['M46 56a46 13 0 1 0 92 0a46 13 0 1 0-92 0z', '#38BDF8'],
+        ['M56 58q18-5 36 0t36 0', 'none'],
+        ['M92 86c-12 16-18 26-18 35a18 18 0 0 0 36 0c0-9-6-19-18-35z', '#38BDF8'],
+        ['M54 156q38 10 76 0', 'none'],
+        ['M60 80v46', 'none']
+      ]
+    },
+    {
+      cat: 1, id: 'helping', isQuran: true,
+      title: { ur: 'نیکی میں تعاون', en: 'Helping in Goodness', ar: 'التعاون على البر' },
+      arabicMain: 'وَتَعَاوَنُوا عَلَى الْبِرِّ وَالتَّقْوَىٰ',
+      arabicTrace: 'الْبِرِّ',
+      trans: { ur: 'اور نیکی اور پرہیزگاری کے کاموں میں ایک دوسرے کی مدد کرو', en: 'And cooperate in righteousness and piety', ar: 'وَتَعَاوَنُوا عَلَى الْبِرِّ وَالتَّقْوَىٰ' },
+      ref: { ur: 'سورۃ المائدہ ۲', en: 'Surah Al-Maidah 5:2', ar: 'سورة المائدة ٢' },
+      vb: [0, 0, 200], defaultColor: '#0E7C66',
+      paths: [
+        ['M16 122h28v32H16z', '#0E7C66'],
+        ['M156 46h28v32h-28z', '#29964B'],
+        ['M46 16h32v28H46z', '#F07B16'],
+        ['M122 156h32v28h-32z', '#2563EB'],
+        ['M44 124h34c10 0 18-4 28-4c5 0 8 4 8 8s-3 7-8 7H88h22c5 0 8 3 8 7s-3 7-8 7H86h18c5 0 8 3 8 6s-3 6-8 6H74c-12 0-22-4-30-8z', '#F5CBA7'],
+        ['M156 76h-34c-10 0-18 4-28 4c-5 0-8-4-8-8s3-7 8-7h18H90c-5 0-8-3-8-7s3-7 8-7h24H96c-5 0-8-3-8-6s3-6 8-6h30c12 0 22 4 30 8z', '#F2C94C'],
+        ['M48 44v34c0 10 4 18 4 28c0 5 4 8 8 8s7-3 7-8V88v22c0 5 3 8 7 8s7-3 7-8V86v18c0 5 3 8 6 8s6-3 6-8V74c0-12-4-22-8-30z', '#F2C94C'],
+        ['M152 156v-34c0-10-4-18-4-28c0-5-4-8-8-8s-7 3-7 8v18V90c0-5-3-8-7-8s-7 3-7 8v24V96c0-5-3-8-6-8s-6 3-6 8v30c0 12 4 22 8 30z', '#F5CBA7']
+      ]
+    },
+    {
+      cat: 1, id: 'planting', isQuran: false,
+      title: { ur: 'پودا لگانا صدقہ', en: 'Planting a Tree', ar: 'غرس الشجر صدقة' },
+      arabicMain: 'مَا مِنْ مُسْلِمٍ يَغْرِسُ غَرْسًا إِلَّا كَانَ لَهُ صَدَقَةً',
+      arabicTrace: 'صَدَقَةٌ',
+      trans: { ur: 'جو مسلمان کوئی پودا لگاتا ہے تو وہ اس کے لیے صدقہ بن جاتا ہے', en: 'Any Muslim who plants a tree, it counts as charity for him', ar: 'ما من مسلم يغرس غرساً إلا كان له صدقة' },
+      ref: { ur: 'صحیح البخاری ۲۳۲۰', en: 'Sahih Al-Bukhari 2320', ar: 'صحيح البخاري ٢٣٢٠' },
+      vb: [0, 0, 200], defaultColor: '#29964B',
+      paths: [
+        ['M58 116h84l-14 58H72z', '#F07B16'],
+        ['M50 104h100v14H50z', '#7C4A26'],
+        ['M96 52h8v52h-8z', '#29964B'],
+        ['M98 78Q54 44 48 80Q74 96 98 78z', '#29964B'],
+        ['M102 72Q146 38 152 74Q126 90 102 72z', '#0E7C66']
+      ]
+    },
+
+    // ===== CATEGORY 2: اخلاق اور پاکیزگی (6) =====
+    {
+      cat: 2, id: 'speech', isQuran: true,
+      title: { ur: 'اچھی بات', en: 'Kind Words', ar: 'الكلمة الطيبة' },
+      arabicMain: 'وَقُولُوا لِلنَّاسِ حُسْنًا',
+      arabicTrace: 'حُسْنًا',
+      trans: { ur: 'اور لوگوں سے اچھی بات کہو', en: 'And speak to people good and kind words', ar: 'وَقُولُوا لِلنَّاسِ حُسْنًا' },
+      ref: { ur: 'سورۃ البقرہ ۸۳', en: 'Surah Al-Baqarah 2:83', ar: 'سورة البقرة ٨٣' },
+      vb: [0, 0, 200], defaultColor: '#DB2777',
+      paths: [
+        ['M96 104h8v78h-8z', '#29964B'],
+        ['M102 150q36-30 56-8q-30 25-56 8z', '#29964B'],
+        [circ(100, 46, 26) + circ(135, 80, 26) + circ(100, 114, 26) + circ(65, 80, 26), '#DB2777'],
+        [circ(100, 80, 19), '#F2C94C']
+      ]
+    },
+    {
+      cat: 2, id: 'patience', isQuran: true,
+      title: { ur: 'صبر اور استقامت', en: 'Patience (Sabr)', ar: 'الصبر' },
+      arabicMain: 'إِنَّ اللَّهَ مَعَ الصَّابِرِينَ',
+      arabicTrace: 'الصَّابِرِينَ',
+      trans: { ur: 'بے شک اللہ صبر کرنے والوں کے ساتھ ہے', en: 'Indeed, Allah is with the patient', ar: 'إِنَّ اللَّهَ مَعَ الصَّابِرِينَ' },
+      ref: { ur: 'سورۃ البقرہ ۱۵۳', en: 'Surah Al-Baqarah 2:153', ar: 'سورة البقرة ١٥٣' },
+      vb: [0, 0, 200], defaultColor: '#7C4A26',
+      paths: [
+        [circ(152, 46, 20), '#F2C94C'],
+        ['M12 172L88 46l80 126z', '#94A3B8'],
+        ['M82 172l58-82 52 82z', '#7C4A26'],
+        ['M88 46l-22 34 14-6 8 10 8-10 14 6z', '#FFFFFF']
+      ]
+    },
+    {
+      cat: 2, id: 'clean', isQuran: false,
+      title: { ur: 'پاکیزگی نصف ایمان', en: 'Cleanliness', ar: 'الطهارة' },
+      arabicMain: 'الطُّهُورُ شَطْرُ الْإِيمَانِ',
+      arabicTrace: 'الطُّهُورُ',
+      trans: { ur: 'پاکیزگی آدھا ایمان ہے', en: 'Cleanliness is half of faith', ar: 'الطُّهُورُ شَطْرُ الْإِيمَانِ' },
+      ref: { ur: 'صحیح مسلم ۲۲۳', en: 'Sahih Muslim 223', ar: 'صحيح مسلم ٢٢٣' },
+      vb: [0, 0, 200], defaultColor: '#38BDF8',
+      paths: [
+        ['M100 22C100 22 38 92 38 130a62 62 0 0 0 124 0c0-38-62-108-62-108z', '#38BDF8'],
+        ['M62 128c0 16 9 29 24 35-12-14-17-24-24-35z', '#FFFFFF']
+      ]
+    },
+    {
+      cat: 2, id: 'soap_clean', isQuran: true,
+      title: { ur: 'صفائی کی عادت', en: 'Loving Purity', ar: 'حب النظافة' },
+      arabicMain: 'إِنَّ اللَّهَ يُحِبُّ التَّوَّابِينَ وَيُحِبُّ الْمُتَطَهِّرِينَ',
+      arabicTrace: 'الْمُتَطَهِّرِينَ',
+      trans: { ur: 'بے شک اللہ توبہ کرنے والوں اور پاک صاف رہنے والوں سے محبت کرتا ہے', en: 'Indeed, Allah loves those who repent and purify themselves', ar: 'إِنَّ اللَّهَ يُحِبُّ التَّوَّابِينَ وَيُحِبُّ الْمُتَطَهِّرِينَ' },
+      ref: { ur: 'سورۃ البقرہ ۲۲۲', en: 'Surah Al-Baqarah 2:222', ar: 'سورة البقرة ٢٢٢' },
+      vb: [0, 0, 200], defaultColor: '#38BDF8',
+      paths: [
+        ['M16 96a22 22 0 0 1 22-22h48a22 22 0 0 1 22 22v22a22 22 0 0 1-22 22H38a22 22 0 0 1-22-22z', '#38BDF8'],
+        [circ(42, 54, 12) + circ(74, 46, 15), '#E1F2EC'],
+        ['M122 86h56l-8 78h-40z', '#0E7C66'],
+        ['M116 74h68v12h-68z', '#29964B']
+      ]
+    },
+    {
+      cat: 2, id: 'truth', isQuran: true,
+      title: { ur: 'سچائی کا راستہ', en: 'Being Truthful', ar: 'الصدق' },
+      arabicMain: 'اتَّقُوا اللَّهَ وَكُونُوا مَعَ الصَّادِقِينَ',
+      arabicTrace: 'الصَّادِقِينَ',
+      trans: { ur: 'اللہ سے ڈرو اور سچ بولنے والوں کے ساتھ رہو', en: 'Fear Allah and be with those who are truthful', ar: 'اتَّقُوا اللَّهَ وَكُونُوا مَعَ الصَّادِقِينَ' },
+      ref: { ur: 'سورۃ التوبہ ۱۱۹', en: 'Surah At-Tawbah 9:119', ar: 'سورة التوبة ١١٩' },
+      vb: [0, 0, 200], defaultColor: '#F2C94C',
+      paths: [
+        [circ(100, 100, 68), '#E1F2EC'],
+        ['M100 36L116 100L100 164L84 100Z', '#D92638'],
+        ['M36 100L100 84L164 100L100 116Z', '#F2C94C'],
+        [circ(100, 100, 14), '#0E7C66']
+      ]
+    },
+    {
+      cat: 2, id: 'trust', isQuran: true,
+      title: { ur: 'امانت داری', en: 'Trustworthiness', ar: 'أداء الأمانة' },
+      arabicMain: 'إِنَّ اللَّهَ يَأْمُرُكُمْ أَن تُؤَدُّوا الْأَمَانَاتِ إِلَىٰ أَهْلِهَا',
+      arabicTrace: 'الْأَمَانَاتِ',
+      trans: { ur: 'بے شک اللہ تمہیں حکم دیتا ہے کہ امانتیں ان کے حقداروں کو پہنچاؤ', en: 'Indeed, Allah commands you to render trusts to whom they are due', ar: 'إِنَّ اللَّهَ يَأْمُرُكُمْ أَن تُؤَدُّوا الْأَمَانَاتِ إِلَىٰ أَهْلِهَا' },
+      ref: { ur: 'سورۃ النساء ۵۸', en: 'Surah An-Nisa 4:58', ar: 'سورة النساء ٥٨' },
+      vb: [0, 0, 200], defaultColor: '#C7922B',
+      paths: [
+        ['M34 86h132v78H34z', '#7C4A26'],
+        ['M34 86Q100 38 166 86z', '#C7922B'],
+        ['M88 106h24v28H88z', '#F2C94C']
+      ]
+    },
+
+    // ===== CATEGORY 3: نعمتیں اور قدرتِ الٰہی (6) =====
+    {
+      cat: 3, id: 'apple', isQuran: true,
+      title: { ur: 'سیب اور پھل', en: 'Fruits of Jannah', ar: 'التفاحة والفاكهة' },
+      arabicMain: 'فِيهِمَا فَاكِهَةٌ وَنَخْلٌ وَرُمَّانٌ',
+      arabicTrace: 'تُفَّاحَةٌ',
+      trans: { ur: 'ان دونوں باغوں میں میوے، کھجوریں اور انار ہیں', en: 'In both of them are fruit, palm trees and pomegranates', ar: 'فِيهِمَا فَاكِهَةٌ وَنَخْلٌ وَرُمَّانٌ' },
+      ref: { ur: 'سورۃ الرحمٰن ۶۸', en: 'Surah Ar-Rahman 55:68', ar: 'سورة الرحمن ٦٨' },
+      vb: [-110, -118, 220], defaultColor: '#D92638',
+      paths: [
+        ['M0-54C-42-88-104-40-88 28-76 82-26 102 0 86 26 102 76 82 88 28 104-40 42-88 0-54z', '#D92638'],
+        ['M4-76Q54-112 76-68Q38-46 4-76z', '#29964B'],
+        ['M-4-54Q2-92 18-104l6 5Q10-88 6-54z', '#7C4A26']
+      ]
+    },
+    {
+      cat: 3, id: 'orange', isQuran: true,
+      title: { ur: 'مالٹا اور شکر', en: 'Gratitude (Orange)', ar: 'البرتقالة والشكر' },
+      arabicMain: 'لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ',
+      arabicTrace: 'بُرْتُقَالَةٌ',
+      trans: { ur: 'اگر تم شکر ادا کرو گے تو میں تمہیں ضرور اور زیادہ عطا کروں گا', en: 'If you are grateful, I will surely increase you in favor', ar: 'لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ' },
+      ref: { ur: 'سورۃ ابراہیم ۷', en: 'Surah Ibrahim 14:7', ar: 'سورة إبراهيم ٧' },
+      vb: [0, 0, 200], defaultColor: '#F07B16',
+      paths: [
+        [circ(100, 118, 60), '#F07B16'],
+        ['M100 58Q142 26 160 56Q126 70 100 58z', '#29964B'],
+        ['M100 58Q58 26 40 56Q74 70 100 58z', '#0E7C66']
+      ]
+    },
+    {
+      cat: 3, id: 'olive', isQuran: true,
+      title: { ur: 'زیتون کی برکت', en: 'Blessed Olive', ar: 'التين والزيتون' },
+      arabicMain: 'وَالتِّينِ وَالزَّيْتُونِ',
+      arabicTrace: 'الزَّيْتُونِ',
+      trans: { ur: 'قسم ہے انجیر اور زیتون کی', en: 'By the fig and the olive', ar: 'وَالتِّينِ وَالزَّيْتُونِ' },
+      ref: { ur: 'سورۃ التین ۱', en: 'Surah At-Tin 95:1', ar: 'سورة التين ١' },
+      vb: [0, 0, 200], defaultColor: '#29964B',
+      paths: [
+        ['M32 158Q94 114 166 44', '#7C4A26'],
+        ['M82 114Q46 66 78 52Q100 76 82 114z', '#29964B'],
+        ['M124 84Q164 88 158 122Q126 116 124 84z', '#0E7C66'],
+        [circ(108, 128, 16) + circ(64, 148, 14), '#C7922B']
+      ]
+    },
+    {
+      cat: 3, id: 'honey', isQuran: true,
+      title: { ur: 'شہد میں شفا', en: 'Healing in Honey', ar: 'الشفاء في العسل' },
+      arabicMain: 'فِيهِ شِفَاءٌ لِّلنَّاسِ',
+      arabicTrace: 'شِفَاءٌ',
+      trans: { ur: 'اس (شہد) میں لوگوں کے لیے شفا ہے', en: 'In it (honey) is healing for people', ar: 'فِيهِ شِفَاءٌ لِّلنَّاسِ' },
+      ref: { ur: 'سورۃ النحل ۶۹', en: 'Surah An-Nahl 16:69', ar: 'سورة النحل ٦٩' },
+      vb: [0, 0, 200], defaultColor: '#F2C94C',
+      paths: [
+        ['M66 44h68v18H66z', '#7C4A26'],
+        ['M50 62h100c14 20 14 82-8 106H58c-22-24-22-86-8-106z', '#F2C94C'],
+        ['M66 96h68v34H66z', '#F07B16']
+      ]
+    },
+    {
+      cat: 3, id: 'sun_moon', isQuran: true,
+      title: { ur: 'سورج اور چاند', en: 'Sun & Moon', ar: 'الشمس والقمر' },
+      arabicMain: 'الشَّمْسُ وَالْقَمَرُ بِحُسْبَانٍ',
+      arabicTrace: 'الشَّمْسُ',
+      trans: { ur: 'سورج اور چاند ایک مقرر حساب سے چل رہے ہیں', en: 'The sun and the moon move by precise calculation', ar: 'الشَّمْسُ وَالْقَمَرُ بِحُسْبَانٍ' },
+      ref: { ur: 'سورۃ الرحمٰن ۵', en: 'Surah Ar-Rahman 55:5', ar: 'سورة الرحمن ٥' },
+      vb: [0, 0, 200], defaultColor: '#F2C94C',
+      paths: [
+        [circ(62, 102, 38), '#F2C94C'],
+        ['M62 46v10 M62 148v10 M16 102h10 M108 102h10 M29 69l7 7 M88 128l7 7 M95 69l-7 7 M36 128l-7 7', 'none'],
+        ['M164 68a30 30 0 1 0 8 58a22 22 0 1 1-8-58z', '#2563EB']
+      ]
+    },
+    {
+      cat: 3, id: 'ship', isQuran: true,
+      title: { ur: 'سمندر میں کشتی', en: 'Ships on the Sea', ar: 'الفلك في البحر' },
+      arabicMain: 'وَسَخَّرَ لَكُمُ الْفُلْكَ لِتَجْرِيَ فِي الْبَحْرِ',
+      arabicTrace: 'الْفُلْكَ',
+      trans: { ur: 'اور اسی نے کشتیوں کو تمہارے لیے مسخر کیا تاکہ سمندر میں چلیں', en: 'And He subjected for you the ships to sail through the sea', ar: 'وَسَخَّرَ لَكُمُ الْفُلْكَ لِتَجْرِيَ فِي الْبَحْرِ' },
+      ref: { ur: 'سورۃ ابراہیم ۳۲', en: 'Surah Ibrahim 14:32', ar: 'سورة إبراهيم ٣٢' },
+      vb: [0, 0, 200], defaultColor: '#38BDF8',
+      paths: [
+        ['M96 36h8v92h-8z', '#7C4A26'],
+        ['M104 42L162 114H104z', '#F2C94C'],
+        ['M96 54L46 114H96z', '#E1F2EC'],
+        ['M26 126h148l-18 34H44z', '#7C4A26'],
+        ['M16 164h168v16H16z', '#38BDF8']
+      ]
+    },
+
+    // ===== CATEGORY 4: عبادت، علم اور ذکر (6) =====
+    {
+      cat: 4, id: 'book', isQuran: true,
+      title: { ur: 'علم میں اضافہ', en: 'Seeking Knowledge', ar: 'طلب العلم' },
+      arabicMain: 'وَقُل رَّبِّ زِدْنِي عِلْمًا',
+      arabicTrace: 'عِلْمًا',
+      trans: { ur: 'اور کہو اے میرے رب! میرے علم میں اضافہ فرما', en: 'And say, My Lord, increase me in knowledge', ar: 'وَقُل رَّبِّ زِدْنِي عِلْمًا' },
+      ref: { ur: 'سورۃ طٰہٰ ۱۱۴', en: 'Surah Taha 20:114', ar: 'سورة طه ١١٤' },
+      vb: [0, 0, 200], defaultColor: '#0E7C66',
+      paths: [
+        ['M100 58Q54 38 14 54v102q40-16 86 4z', '#2563EB'],
+        ['M100 58Q146 38 186 54v102q-40-16-86 4z', '#29964B'],
+        ['M92 58h16v64l-8-8-8 8z', '#D92638']
+      ]
+    },
+    {
+      cat: 4, id: 'pen', isQuran: true,
+      title: { ur: 'قلم کی نعمت', en: 'Taught by the Pen', ar: 'التعليم بالقلم' },
+      arabicMain: 'الَّذِي عَلَّمَ بِالْقَلَمِ',
+      arabicTrace: 'بِالْقَلَمِ',
+      trans: { ur: 'جس نے قلم کے ذریعے علم سکھایا', en: 'Who taught by the pen', ar: 'الَّذِي عَلَّمَ بِالْقَلَمِ' },
+      ref: { ur: 'سورۃ العلق ۴', en: 'Surah Al-Alaq 96:4', ar: 'سورة العلق ٤' },
+      vb: [0, 0, 200], defaultColor: '#7C4A26',
+      paths: [
+        ['M138 34l18 15l-10 12l-18-15z', '#DB2777'],
+        ['M128 46l18 15l-7 9l-18-15z', '#E1F2EC'],
+        ['M121 55l18 15L66 158l-18-15z', '#F2C94C'],
+        ['M130 62L57 150', 'none'],
+        ['M48 143l18 15l-25 14z', '#F5CBA7'],
+        ['M44 162l7 6l-10 4z', '#1B2D25'],
+        ['M118 122h54v48h-54z', '#0E7C66'],
+        ['M128 108h34v14h-34z', '#1B2D25']
+      ]
+    },
+    {
+      cat: 4, id: 'kaaba', isQuran: true,
+      title: { ur: 'خانہ کعبہ', en: 'The Holy Kaaba', ar: 'الكعبة المشرفة' },
+      arabicMain: 'فَلْيَعْبُدُوا رَبَّ هَٰذَا الْبَيْتِ',
+      arabicTrace: 'بَيْتُ اللَّهِ',
+      trans: { ur: 'پس انہیں چاہیے کہ اس گھر (کعبہ) کے رب کی عبادت کریں', en: 'Let them worship the Lord of this House (the Kaaba)', ar: 'فَلْيَعْبُدُوا رَبَّ هَٰذَا الْبَيْتِ' },
+      ref: { ur: 'سورۃ قریش ۳', en: 'Surah Quraysh 106:3', ar: 'سورة قريش ٣' },
+      vb: [0, 0, 200], defaultColor: '#1B2D25',
+      paths: [
+        ['M42 56L100 34L158 56L100 76z', '#2B3E36'],
+        ['M42 56L100 76V172L42 152z', '#1B2D25'],
+        ['M100 76L158 56V152L100 172z', '#243830'],
+        ['M42 82L100 102V116L42 96z', '#F2C94C'],
+        ['M100 102L158 82V96L100 116z', '#C7922B'],
+        ['M118 120L140 112V152L118 160z', '#F2C94C']
+      ]
+    },
+    {
+      cat: 4, id: 'masjid', isQuran: true,
+      title: { ur: 'مسجد اور نماز', en: 'Masjid & Prayer', ar: 'المسجد والصلاة' },
+      arabicMain: 'وَأَقِيمُوا الصَّلَاةَ وَآتُوا الزَّكَاةَ',
+      arabicTrace: 'الصَّلَاةَ',
+      trans: { ur: 'اور نماز قائم کرو اور زکوٰۃ ادا کرو', en: 'And establish prayer and give Zakah', ar: 'وَأَقِيمُوا الصَّلَاةَ وَآتُوا الزَّكَاةَ' },
+      ref: { ur: 'سورۃ البقرہ ۴۳', en: 'Surah Al-Baqarah 2:43', ar: 'سورة البقرة ٤٣' },
+      vb: [0, 0, 200], defaultColor: '#0E7C66',
+      paths: [
+        ['M56 102Q100 32 144 102z', '#0E7C66'],
+        ['M42 102h116v68H42z', '#F2C94C'],
+        ['M84 170v-36a16 16 0 0 1 32 0v36z', '#7C4A26'],
+        ['M20 72h18v98H20z', '#29964B'],
+        ['M162 72h18v98h-18z', '#29964B']
+      ]
+    },
+    {
+      cat: 4, id: 'dhikr', isQuran: true,
+      title: { ur: 'اللہ کا ذکر', en: 'Remembrance (Dhikr)', ar: 'ذكر الله' },
+      arabicMain: 'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
+      arabicTrace: 'بِذِكْرِ اللَّهِ',
+      trans: { ur: 'سن لو! اللہ کے ذکر ہی سے دلوں کو اطمینان ملتا ہے', en: 'Unquestionably, by the remembrance of Allah hearts are assured', ar: 'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ' },
+      ref: { ur: 'سورۃ الرعد ۲۸', en: 'Surah Ar-Rad 13:28', ar: 'سورة الرعد ٢٨' },
+      vb: [0, 0, 200], defaultColor: '#0E7C66',
+      paths: [
+        [circ(100, 38, 12) + circ(138, 52, 12) + circ(156, 88, 12) + circ(142, 126, 12) + circ(100, 142, 14) + circ(58, 126, 12) + circ(44, 88, 12) + circ(62, 52, 12), '#0E7C66'],
+        ['M94 156h12v28H94z', '#C7922B']
+      ]
+    },
+    {
+      cat: 4, id: 'bismillah', isQuran: true,
+      title: { ur: 'بسم اللہ کی برکت', en: 'Blessing of Bismillah', ar: 'بركة البسملة' },
+      arabicMain: 'بِسْمِ اللَّهِ الرَّحْمٰنِ الرَّحِيمِ',
+      arabicTrace: 'بِسْمِ اللَّهِ',
+      trans: { ur: 'شروع اللہ کے نام سے جو بڑا مہربان نہایت رحم والا ہے', en: 'In the name of Allah, the Most Gracious, the Most Merciful', ar: 'بِسْمِ اللَّهِ الرَّحْمٰنِ الرَّحِيمِ' },
+      ref: { ur: 'سورۃ الفاتحہ ۱', en: 'Surah Al-Fatihah 1:1', ar: 'سورة الفاتحة ١' },
+      vb: [0, 0, 200], defaultColor: '#C7922B',
+      paths: [
+        ['M42 158V86Q42 32 100 32Q158 32 158 86V158z', '#0E7C66'],
+        ['M58 158V90Q58 50 100 50Q142 50 142 90V158z', '#F2C94C'],
+        ['M100 58v16 M76 72l10 10 M124 72l-10 10', 'none'],
+        ['M58 158V86L96 96V148z', '#7C4A26'],
+        [circ(86, 122, 4.5), '#F2C94C'],
+        ['M58 158h84l20 22H38z', '#E1F2EC'],
+        ['M86 164h28 M78 172h44', 'none']
+      ]
+    }
+  ];
+
+  const PALETTE = [
+    '#D92638', '#F07B16', '#F2C94C', '#29964B', '#0E7C66', '#38BDF8',
+    '#2563EB', '#7C3AED', '#DB2777', '#7C4A26', '#1B2D25', '#C7922B'
+  ];
+
+  const state = {
+    lang: initialLang,
+    stageIdx: 0,
+    brush: 'crayon',
+    color: STAGES[0].defaultColor,
+    size: 22,
+    opacity: 0.9,
+    traceMode: 'dots',
+    drawMode: 'outline',
+    lockInside: true,
+    palmReject: false,
+    foleyOn: true,
+    drawing: false,
+    lastPt: null,
+    history: [],
+    album: [],
+    stars: {},
+    lastScores: { draw: null, cal: null },
+    animPhase: 0
+  };
+
+  try {
+    const a = localStorage.getItem('qaaf_studio_album_v2');
+    if (a) state.album = JSON.parse(a);
+    const st = localStorage.getItem('qaaf_studio_stars_v2');
+    if (st) state.stars = JSON.parse(st);
+  } catch (e) {}
+
+  const SPLIT_RATIO = 0.58;
+
+  const wrapper = document.getElementById('canvasWrapper');
+  const zoomLayer = document.getElementById('canvasZoomLayer');
+  const paperCanvas = document.getElementById('paperCanvas');
+  const paintCanvas = document.getElementById('paintCanvas');
+  const guideCanvas = document.getElementById('guideCanvas');
+  const fxCanvas = document.getElementById('fxCanvas');
+
+  const paperCtx = paperCanvas.getContext('2d');
+  const paintCtx = paintCanvas.getContext('2d');
+  const guideCtx = guideCanvas.getContext('2d');
+  const fxCtx = fxCanvas.getContext('2d');
+
+  const maskCanvas = document.createElement('canvas');
+  const maskCtx = maskCanvas.getContext('2d');
+  const calMaskCanvas = document.createElement('canvas');
+  const calMaskCtx = calMaskCanvas.getContext('2d');
+  const calHaloCanvas = document.createElement('canvas');
+  const calHaloCtx = calHaloCanvas.getContext('2d');
+
+  let canvasW = 760, canvasH = 500, dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  // Tactile Foley Web Audio Engine (100% music-free & instrument-free)
+  let audioCtx = null, noiseBuffer = null, activeFoley = null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+      const bs = audioCtx.sampleRate * 1.5;
+      noiseBuffer = audioCtx.createBuffer(1, bs, audioCtx.sampleRate);
+      const d = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bs; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  function startFoley(brush) {
+    if (!state.foleyOn) return;
+    const ctx = ensureAudio();
+    if (!ctx || !noiseBuffer) return;
+    stopFoley();
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer; src.loop = true;
+    const f = ctx.createBiquadFilter(), g = ctx.createGain();
+    if (brush === 'spray') { f.type = 'highpass'; f.frequency.value = 3400; g.gain.value = 0.045; }
+    else if (brush === 'crayon' || brush === 'qalam') { f.type = 'bandpass'; f.frequency.value = brush === 'qalam' ? 1400 : 950; f.Q.value = 1.6; g.gain.value = 0.04; }
+    else if (brush === 'watercolor') { f.type = 'lowpass'; f.frequency.value = 650; g.gain.value = 0.03; }
+    else { f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 1.1; g.gain.value = 0.02; }
+    src.connect(f); f.connect(g); g.connect(ctx.destination);
+    src.start();
+    activeFoley = { src, g };
+  }
+
+  function stopFoley() {
+    if (activeFoley) {
+      try { activeFoley.src.stop(); activeFoley.src.disconnect(); } catch (e) {}
+      activeFoley = null;
+    }
+  }
+
+  function playSuccessPop() {
+    if (!state.foleyOn) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
+    g.gain.setValueAtTime(0.06, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.23);
+  }
+
+  // Replace this base URL later with your Cloudflare R2 child-recitation folder (SSSAAA.mp3)
+  const QURAN_AUDIO_BASE = 'https://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/';
+  let activeQuranAudio = null;
+
+  function stopLessonAudio() {
+    if (activeQuranAudio) {
+      try { activeQuranAudio.pause(); activeQuranAudio.currentTime = 0; } catch (e) {}
+      activeQuranAudio = null;
+    }
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+    const btn = document.getElementById('btnPlayAudio');
+    if (btn) btn.classList.remove('speaking');
+  }
+
+  function speakLessonTTS(st, btn) {
+    if (!('speechSynthesis' in window)) { btn.classList.remove('speaking'); return; }
+    window.speechSynthesis.cancel();
+    const ar = new SpeechSynthesisUtterance(`${st.arabicTrace}. ${st.arabicMain}`);
+    ar.lang = 'ar-SA'; ar.rate = 0.85;
+    const tr = new SpeechSynthesisUtterance(st.trans[state.lang]);
+    tr.lang = state.lang === 'ur' ? 'ur-PK' : (state.lang === 'en' ? 'en-US' : 'ar-SA');
+    tr.rate = 0.92;
+    ar.onend = () => { if (state.lang !== 'ar') window.speechSynthesis.speak(tr); else btn.classList.remove('speaking'); };
+    tr.onend = ar.onerror = tr.onerror = () => btn.classList.remove('speaking');
+    window.speechSynthesis.speak(ar);
+  }
+
+  function playLessonAudio() {
+    const st = STAGES[state.stageIdx];
+    const btn = document.getElementById('btnPlayAudio');
+    stopLessonAudio();
+    btn.classList.add('speaking');
+
+    if (st.isQuran && st.ref && st.ref.en) {
+      const m = st.ref.en.match(/(\d+):(\d+)/);
+      if (m) {
+        const sPad = String(m[1]).padStart(3, '0');
+        const aPad = String(m[2]).padStart(3, '0');
+        const audio = new Audio(`${QURAN_AUDIO_BASE}${sPad}${aPad}.mp3`);
+        activeQuranAudio = audio;
+        audio.onended = () => {
+          if (activeQuranAudio === audio) activeQuranAudio = null;
+          btn.classList.remove('speaking');
+        };
+        audio.onerror = () => {
+          if (activeQuranAudio === audio) activeQuranAudio = null;
+          speakLessonTTS(st, btn);
+        };
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            if (activeQuranAudio === audio) activeQuranAudio = null;
+            speakLessonTTS(st, btn);
+          });
+        }
+        return;
+      }
+    }
+    speakLessonTTS(st, btn);
+  }
+
+  // Render crisp Home Screen SVG Thumbnail (Big proportional art filling card!)
+  function makeStageSvg(st) {
+    const [vx, vy, vs] = st.vb;
+    return `<svg viewBox="${vx} ${vy} ${vs} ${vs}">` + st.paths.map(([d, fillCol]) =>
+      `<path d="${d}" fill="${fillCol === 'none' ? 'none' : '#FFFFFF'}" stroke="#1E342D" stroke-width="${(vs * 0.022).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"/>`
+    ).join('') + `</svg>`;
+  }
+
+  const MEDALS = [
+    { ico: '🥇', ur: 'تمغہِ حسنِ سلوک', en: 'Kindness Medal', ar: 'وسام الإحسان' },
+    { ico: '🏅', ur: 'تمغہِ سخاوت', en: 'Generosity Medal', ar: 'وسام السخاء' },
+    { ico: '🌟', ur: 'تمغہِ اخلاق', en: 'Character Medal', ar: 'وسام الأخلاق' },
+    { ico: '🏆', ur: 'تمغہِ شکرگزاری', en: 'Gratitude Medal', ar: 'وسام الشكر' },
+    { ico: '👑', ur: 'تمغہِ علم و ایمان', en: 'Faith & Knowledge', ar: 'وسام العلم والإيمان' }
+  ];
+  let activeMedalCat = 0;
+
+  function getCategoryProgress(catIdx) {
+    const items = STAGES.filter(s => s.cat === catIdx);
+    const done = items.filter(s => (state.stars[s.id] || 0) > 0).length;
+    const stars = items.reduce((a, s) => a + (state.stars[s.id] || 0), 0);
+    return { done, total: items.length, stars, unlocked: done >= items.length && items.length > 0 };
+  }
+
+  function renderHomeMedals() {
+    const el = document.getElementById('homeMedals');
+    if (!el) return;
+    el.innerHTML = MEDALS.map((m, ci) => {
+      const p = getCategoryProgress(ci);
+      return `
+        <button class="medal-chip ${p.unlocked ? 'unlocked' : ''}" data-medal-cat="${ci}">
+          <span class="medal-chip-ico">${m.ico}</span>
+          <span class="medal-chip-name">${m[state.lang]}</span>
+          <span class="medal-chip-prog font-bebas">${p.done} / ${p.total}</span>
+        </button>
+      `;
+    }).join('');
+    el.querySelectorAll('.medal-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ci = Number(btn.dataset.medalCat);
+        const p = getCategoryProgress(ci);
+        if (p.unlocked) {
+          openMedalModal(ci);
+        } else {
+          const rem = p.total - p.done;
+          const msg = state.lang === 'ur'
+            ? `یہ تمغہ حاصل کرنے کے لیے اس حصے کے ${rem} مزید مراحل مکمل کریں`
+            : (state.lang === 'ar' ? `أكمل ${rem} مراحل إضافية في هذا القسم لفتح الوسام` : `Complete ${rem} more stage(s) in this category to unlock this medal`);
+          showToast(msg);
+        }
+      });
+    });
+  }
+
+  function renderMedalCanvas(catIdx) {
+    const c = document.getElementById('medalCanvas');
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    const m = MEDALS[catIdx] || MEDALS[0];
+    const cat = CATS[catIdx] || CATS[0];
+    const p = getCategoryProgress(catIdx);
+    const nameInput = document.getElementById('medalChildName');
+    const childName = (nameInput && nameInput.value.trim()) || (state.lang === 'ur' ? 'ننھا فنکار' : (state.lang === 'ar' ? 'الفنان الصغير' : 'Young Artist'));
+
+    // Cream certificate background
+    ctx.fillStyle = '#FFFDF5';
+    ctx.fillRect(0, 0, W, H);
+
+    // Ornate emerald & gold double border
+    ctx.strokeStyle = '#0E7C66';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(18, 18, W - 36, H - 36);
+    ctx.strokeStyle = '#D97706';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(30, 30, W - 60, H - 60);
+
+    // Top ribbon banner
+    const grad = ctx.createLinearGradient(0, 44, W, 120);
+    grad.addColorStop(0, '#095C4B');
+    grad.addColorStop(1, '#139A7E');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.roundRect(60, 46, W - 120, 62, 31); ctx.fill();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FDE68A';
+    ctx.font = state.lang === 'en' ? '700 24px "Inter", sans-serif' : '400 28px "Jameel Noori Nastaleeq", "Noto Naskh Arabic", serif';
+    ctx.fillText(state.lang === 'ur' ? 'قاف کینوس — اعزازی تمغہ' : (state.lang === 'ar' ? 'كانفس قاف — وسام التميز' : 'Qaaf Canvas — Achievement Medal'), W / 2, 77);
+
+    // Golden medal medallion
+    ctx.beginPath(); ctx.arc(W / 2, 182, 54, 0, Math.PI * 2);
+    const mg = ctx.createRadialGradient(W / 2 - 14, 166, 8, W / 2, 182, 54);
+    mg.addColorStop(0, '#FEF08A'); mg.addColorStop(0.65, '#F59E0B'); mg.addColorStop(1, '#B45309');
+    ctx.fillStyle = mg; ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = '#92400E'; ctx.stroke();
+
+    ctx.font = '50px sans-serif';
+    ctx.fillText(m.ico, W / 2, 185);
+
+    // Medal title
+    ctx.fillStyle = '#0E7C66';
+    ctx.font = state.lang === 'en' ? '800 30px "Inter", sans-serif' : '400 36px "Jameel Noori Nastaleeq", "Noto Naskh Arabic", serif';
+    ctx.fillText(m[state.lang], W / 2, 270);
+
+    // Child name highlight box
+    ctx.fillStyle = '#FEF3C7';
+    ctx.strokeStyle = '#EAB308';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(120, 304, W - 240, 58, 16); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#0F2E2A';
+    ctx.font = state.lang === 'en' ? '700 28px "Inter", sans-serif' : '400 32px "Jameel Noori Nastaleeq", "Noto Naskh Arabic", serif';
+    ctx.fillText(childName, W / 2, 334);
+
+    // Category & stars line
+    ctx.fillStyle = '#4D6A62';
+    ctx.font = state.lang === 'en' ? '600 18px "Inter", sans-serif' : '400 22px "Jameel Noori Nastaleeq", "Noto Naskh Arabic", serif';
+    ctx.fillText(`${cat[state.lang]}  •  ★ ${p.stars} / ${p.total * 3}`, W / 2, 398);
+
+    // Footer branding
+    ctx.fillStyle = '#C7922B';
+    ctx.font = '600 15px "Inter", sans-serif';
+    ctx.fillText('Qaaf Tube Games  •  qaaftube.com', W / 2, 444);
+  }
+
+  function openMedalModal(catIdx) {
+    activeMedalCat = catIdx;
+    const inp = document.getElementById('medalChildName');
+    try {
+      const savedName = localStorage.getItem('qaaf_studio_child_name_v1');
+      if (savedName && !inp.value) inp.value = savedName;
+    } catch (e) {}
+    document.getElementById('uiMedalModalTitle').textContent = state.lang === 'ur' ? '🏅 مبارکباد! نیا تمغہ' : (state.lang === 'ar' ? '🏅 مبروك! وسام جديد' : '🏅 Congratulations! New Medal');
+    inp.placeholder = state.lang === 'ur' ? 'یہاں بچے کا نام لکھیں...' : (state.lang === 'ar' ? 'اكتب اسم الطفل هنا...' : 'Enter child name here...');
+    document.getElementById('btnSaveMedal').textContent = state.lang === 'ur' ? 'محفوظ کریں' : (state.lang === 'ar' ? 'حفظ الصورة' : 'Save Image');
+    document.getElementById('btnShareMedal').textContent = state.lang === 'ur' ? 'شیئر کریں' : (state.lang === 'ar' ? 'مشاركة' : 'Share');
+    document.getElementById('btnCloseMedal').textContent = UI_STRINGS[state.lang].close;
+    renderMedalCanvas(catIdx);
+    document.getElementById('medalModal').classList.add('open');
+  }
+
+  function renderHomeScreen() {
+    const t = UI_STRINGS[state.lang];
+    document.getElementById('uiHomeTitle').textContent = t.homeTitle;
+    document.getElementById('uiHomeSub').textContent = t.homeSub;
+
+    const totalStars = STAGES.reduce((acc, s) => acc + (state.stars[s.id] || 0), 0);
+    const maxStars = STAGES.length * 3;
+    document.getElementById('uiTotalStars').textContent = `${totalStars} / ${maxStars}`;
+    document.getElementById('homeProgressFill').style.width = `${Math.round((totalStars / maxStars) * 100)}%`;
+
+    renderHomeMedals();
+    const container = document.getElementById('homeCategories');
+    container.innerHTML = CATS.map((cat, ci) => {
+      const items = STAGES.map((st, idx) => ({ st, idx })).filter(x => x.st.cat === ci);
+      if (!items.length) return '';
+      return `
+        <h2 class="cat-title">${cat[state.lang]}</h2>
+        <div class="stage-grid">
+          ${items.map(({ st, idx }) => {
+            const sc = state.stars[st.id] || 0;
+            return `
+              <button class="stage-card" data-open="${idx}">
+                ${makeStageSvg(st)}
+                <span class="stage-card-name">${st.title[state.lang]}</span>
+                <i class="stage-card-stars">${'★'.repeat(sc)}${'☆'.repeat(3 - sc)}</i>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }).join('');
+
+    container.querySelectorAll('.stage-card').forEach(btn => {
+      btn.addEventListener('click', () => openStage(Number(btn.dataset.open)));
+    });
+  }
+
+  // Draw Stage Vector Paths onto Canvas (Thick, crisp outlines OR mask OR mini colored reference!)
+  function drawStageOnCanvas(ctx, st, cx, cy, boxSize, mode) {
+    const [vx, vy, vs] = st.vb;
+    const scale = boxSize / vs;
+    ctx.save();
+    ctx.translate(cx - (vx + vs / 2) * scale, cy - (vy + vs / 2) * scale);
+    ctx.scale(scale, scale);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    st.paths.forEach(([d, fillCol]) => {
+      const p = new Path2D(d);
+      if (mode === 'mask') {
+        if (fillCol !== 'none') {
+          ctx.fillStyle = '#000';
+          ctx.fill(p);
+        }
+      } else if (mode === 'mini') {
+        if (fillCol && fillCol !== 'none') {
+          ctx.fillStyle = fillCol;
+          ctx.fill(p);
+        }
+        ctx.strokeStyle = '#1E342D';
+        ctx.lineWidth = vs * 0.024;
+        ctx.stroke(p);
+      } else if (mode === 'dotted') {
+        ctx.strokeStyle = 'rgba(14, 124, 102, 0.48)';
+        ctx.lineWidth = vs * 0.02;
+        ctx.setLineDash([vs * 0.028, vs * 0.042]);
+        ctx.stroke(p);
+        ctx.setLineDash([]);
+      } else {
+        // Thick, crisp outline!
+        ctx.strokeStyle = '#1E342D';
+        ctx.lineWidth = vs * 0.025;
+        ctx.stroke(p);
+      }
+    });
+    ctx.restore();
+  }
+
+  function renderPaper() {
+    paperCtx.save();
+    paperCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paperCtx.fillStyle = '#FFFDF7';
+    paperCtx.fillRect(0, 0, canvasW, canvasH);
+
+    paperCtx.fillStyle = 'rgba(130, 120, 95, 0.03)';
+    for (let y = 12; y < canvasH - 12; y += 14) {
+      for (let x = 12; x < canvasW - 12; x += 14) {
+        paperCtx.fillRect(x + ((Math.sin(x * 12.98 + y * 78.23) * 43758.5) % 6), y + ((Math.cos(x * 39.34 + y * 11.13) * 24634.6) % 6), 1.4, 1.4);
+      }
+    }
+
+    const splitY = Math.round(canvasH * SPLIT_RATIO);
+    paperCtx.fillStyle = 'rgba(14, 124, 102, 0.035)';
+    paperCtx.fillRect(0, splitY, canvasW, canvasH - splitY);
+
+    paperCtx.strokeStyle = 'rgba(14, 124, 102, 0.24)';
+    paperCtx.setLineDash([7, 7]);
+    paperCtx.lineWidth = 1.6;
+    paperCtx.beginPath(); paperCtx.moveTo(16, splitY); paperCtx.lineTo(canvasW - 16, splitY); paperCtx.stroke();
+    paperCtx.setLineDash([]);
+
+    const baseY = splitY + (canvasH - splitY) * 0.68;
+    paperCtx.strokeStyle = 'rgba(14, 124, 102, 0.14)';
+    paperCtx.lineWidth = 1.4;
+    paperCtx.beginPath(); paperCtx.moveTo(28, baseY); paperCtx.lineTo(canvasW - 28, baseY); paperCtx.stroke();
+    paperCtx.restore();
+  }
+
+  function renderMiniRef(st) {
+    const card = document.getElementById('miniRefCard');
+    const c = document.getElementById('miniRefCanvas');
+    if (!card || !c) return;
+    const isLarge = state.drawMode === 'copy';
+    card.classList.toggle('large', isLarge);
+    const sz = isLarge ? 80 : 66;
+    const r = Math.min(window.devicePixelRatio || 1, 2);
+    c.width = Math.round(sz * r);
+    c.height = Math.round(sz * r);
+    const mCtx = c.getContext('2d');
+    mCtx.save();
+    mCtx.setTransform(r, 0, 0, r, 0, 0);
+    mCtx.clearRect(0, 0, sz, sz);
+    drawStageOnCanvas(mCtx, st, sz / 2, sz / 2, sz * 0.82, 'mini');
+    mCtx.restore();
+  }
+
+  function renderGuides() {
+    const st = STAGES[state.stageIdx];
+    const splitY = Math.round(canvasH * SPLIT_RATIO);
+    const drawBox = Math.min(canvasW * 0.72, splitY * 0.86, 260);
+    const drawCx = canvasW / 2;
+    const drawCy = splitY * 0.52;
+
+    guideCtx.save();
+    guideCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    guideCtx.clearRect(0, 0, canvasW, canvasH);
+
+    // Render pinned Mini Colored Reference outside zoom layer so it stays visible while zooming/panning!
+    renderMiniRef(st);
+
+    if (state.drawMode === 'outline') {
+      drawStageOnCanvas(guideCtx, st, drawCx, drawCy, drawBox, 'outline');
+    } else if (state.drawMode === 'dotted') {
+      drawStageOnCanvas(guideCtx, st, drawCx, drawCy, drawBox, 'dotted');
+    }
+
+    // Build Easy Mode Mask
+    maskCtx.save();
+    maskCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    maskCtx.clearRect(0, 0, canvasW, canvasH);
+    if (state.drawMode !== 'copy') {
+      drawStageOnCanvas(maskCtx, st, drawCx, drawCy, drawBox, 'mask');
+    } else {
+      maskCtx.fillStyle = '#000';
+      maskCtx.fillRect(0, 0, canvasW, splitY);
+    }
+    maskCtx.fillStyle = '#000';
+    maskCtx.fillRect(0, splitY, canvasW, canvasH - splitY);
+    maskCtx.restore();
+
+    // BOLD, CLEAR ARABIC CALLIGRAPHY GUIDE (Official Qaaf Tube Fonts)
+    const stripH = canvasH - splitY;
+    const textY = splitY + stripH * 0.46;
+    let fontSize = Math.min(stripH * 0.72, 150);
+    const traceFont = st.isQuran
+      ? '"KFGQPC Uthman Taha Naskh", "Uthman Taha", "Noto Naskh Arabic", "Amiri", serif'
+      : '"Noto Naskh Arabic", "Amiri", serif';
+
+    guideCtx.textAlign = 'center';
+    guideCtx.textBaseline = 'middle';
+    guideCtx.direction = 'rtl';
+    guideCtx.font = `400 ${fontSize}px ${traceFont}`;
+    const mw = guideCtx.measureText(st.arabicTrace).width;
+    const maxW = canvasW * 0.82;
+    if (mw > maxW && mw > 0) {
+      fontSize = Math.max(46, Math.floor(fontSize * (maxW / mw)));
+      guideCtx.font = `400 ${fontSize}px ${traceFont}`;
+    }
+
+    // Build Calligraphy Inspection Masks
+    [calMaskCtx, calHaloCtx].forEach((cCtx, idx) => {
+      cCtx.save();
+      cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cCtx.clearRect(0, 0, canvasW, canvasH);
+      cCtx.textAlign = 'center'; cCtx.textBaseline = 'middle'; cCtx.direction = 'rtl';
+      cCtx.font = `400 ${fontSize}px ${traceFont}`;
+      cCtx.fillStyle = '#000';
+      cCtx.fillText(st.arabicTrace, canvasW / 2, textY);
+      if (idx === 1) {
+        cCtx.strokeStyle = '#000';
+        cCtx.lineWidth = Math.max(18, fontSize * 0.24);
+        cCtx.lineJoin = 'round';
+        cCtx.strokeText(st.arabicTrace, canvasW / 2, textY);
+      }
+      cCtx.restore();
+    });
+
+    if (state.traceMode !== 'free') {
+      if (state.traceMode === 'dots') {
+        // Whisper-light fill + clearly spaced dashes (5px dash, 11px gap) so it never looks solid!
+        guideCtx.fillStyle = 'rgba(14, 124, 102, 0.045)';
+        guideCtx.fillText(st.arabicTrace, canvasW / 2, textY);
+        guideCtx.strokeStyle = 'rgba(14, 124, 102, 0.62)';
+        guideCtx.lineWidth = 2.0;
+        guideCtx.lineCap = 'round';
+        guideCtx.setLineDash([5, 11]);
+        guideCtx.strokeText(st.arabicTrace, canvasW / 2, textY);
+        guideCtx.setLineDash([]);
+      } else if (state.traceMode === 'ghost') {
+        guideCtx.fillStyle = 'rgba(14, 124, 102, 0.18)';
+        guideCtx.fillText(st.arabicTrace, canvasW / 2, textY);
+      }
+    } else {
+      // Free-writing mode: show crisp Arabic Reference Word card on the right side so child can copy & write it freely!
+      const t = UI_STRINGS[state.lang];
+      const refW = Math.min(138, Math.max(96, canvasW * 0.27));
+      const refH = Math.min(76, stripH * 0.56);
+      const refX = canvasW - refW - 12;
+      const refY = splitY + 10;
+
+      guideCtx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+      guideCtx.strokeStyle = '#EBD095';
+      guideCtx.lineWidth = 1.8;
+      guideCtx.beginPath(); guideCtx.roundRect(refX, refY, refW, refH, 14); guideCtx.fill(); guideCtx.stroke();
+
+      guideCtx.textAlign = 'center';
+      guideCtx.textBaseline = 'top';
+      guideCtx.fillStyle = '#4D6A62';
+      guideCtx.font = state.lang === 'en' ? '600 11px "Inter", sans-serif' : '400 12px "Jameel Noori Nastaleeq", "Noto Naskh Arabic", serif';
+      guideCtx.fillText(t.refWriteLbl, refX + refW / 2, refY + 4);
+
+      guideCtx.textBaseline = 'middle';
+      guideCtx.direction = 'rtl';
+      guideCtx.fillStyle = '#C7922B';
+      const miniWordSize = Math.min(28, refH * 0.44);
+      guideCtx.font = `600 ${miniWordSize}px ${traceFont}`;
+      guideCtx.fillText(st.arabicTrace, refX + refW / 2, refY + refH * 0.62, refW - 14);
+    }
+
+    guideCtx.restore();
+  }
+
+  function animateFX() {
+    fxCtx.save();
+    fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fxCtx.clearRect(0, 0, canvasW, canvasH);
+    if (state.traceMode === 'dots') {
+      const splitY = Math.round(canvasH * SPLIT_RATIO);
+      const y = splitY + (canvasH - splitY) * 0.12;
+      state.animPhase = (state.animPhase + 0.008) % 1;
+      const x = canvasW * 0.72 + (canvasW * 0.28 - canvasW * 0.72) * state.animPhase;
+      const a = Math.sin(state.animPhase * Math.PI) * 0.85;
+      fxCtx.beginPath(); fxCtx.arc(x, y, 4.5, 0, Math.PI * 2);
+      fxCtx.fillStyle = `rgba(199, 146, 43, ${a.toFixed(2)})`; fxCtx.fill();
+      fxCtx.beginPath(); fxCtx.moveTo(x - 10, y - 4); fxCtx.lineTo(x - 16, y); fxCtx.lineTo(x - 10, y + 4);
+      fxCtx.strokeStyle = `rgba(14, 124, 102, ${(a * 0.9).toFixed(2)})`; fxCtx.lineWidth = 2; fxCtx.stroke();
+    }
+    fxCtx.restore();
+    requestAnimationFrame(animateFX);
+  }
+
+  function resizeCanvases() {
+    const rect = wrapper.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    let backup = null;
+    if (paintCanvas.width > 0 && paintCanvas.height > 0) {
+      backup = document.createElement('canvas');
+      backup.width = paintCanvas.width; backup.height = paintCanvas.height;
+      backup.getContext('2d').drawImage(paintCanvas, 0, 0);
+    }
+    canvasW = rect.width; canvasH = rect.height;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    [paperCanvas, paintCanvas, guideCanvas, fxCanvas, maskCanvas, calMaskCanvas, calHaloCanvas].forEach(c => {
+      c.width = Math.round(canvasW * dpr); c.height = Math.round(canvasH * dpr);
+    });
+    paintCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (backup) paintCtx.drawImage(backup, 0, 0, canvasW, canvasH);
+    renderPaper();
+    renderGuides();
+  }
+
+  function pushHistory() {
+    if (state.history.length >= 20) state.history.shift();
+    const s = document.createElement('canvas');
+    s.width = paintCanvas.width; s.height = paintCanvas.height;
+    s.getContext('2d').drawImage(paintCanvas, 0, 0);
+    state.history.push(s);
+  }
+
+  function undo() {
+    if (!state.history.length) return;
+    const p = state.history.pop();
+    paintCtx.save(); paintCtx.setTransform(1, 0, 0, 1, 0, 0);
+    paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
+    paintCtx.drawImage(p, 0, 0); paintCtx.restore();
+  }
+
+  function clearPaint() {
+    pushHistory();
+    paintCtx.save(); paintCtx.setTransform(1, 0, 0, 1, 0, 0);
+    paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height); paintCtx.restore();
+    state.lastScores = { draw: null, cal: null };
+    updateLiveScoreBadge();
+    showToast(UI_STRINGS[state.lang].clearedToast);
+  }
+
+  function isPointAllowed(x, y) {
+    if (!state.lockInside || state.brush === 'eraser' || state.drawMode === 'copy') return true;
+    const px = Math.round(x * dpr), py = Math.round(y * dpr);
+    if (px < 0 || py < 0 || px >= maskCanvas.width || py >= maskCanvas.height) return false;
+    return maskCtx.getImageData(px, py, 1, 1).data[3] > 20;
+  }
+
+  function hexToRgb(hex) {
+    const n = parseInt(hex.replace('#', ''), 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  function stampBrush(x, y, pressure, tiltMag, brushOverride) {
+    if (!isPointAllowed(x, y)) return;
+    const brush = brushOverride || state.brush;
+    const p = Math.max(0.25, Math.min(1.3, pressure || 0.7));
+    const baseSize = state.size * (0.65 + p * 0.55) * (1 + tiltMag * 0.45);
+    const rgb = hexToRgb(state.color);
+
+    paintCtx.save(); paintCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (brush === 'eraser') {
+      paintCtx.globalCompositeOperation = 'destination-out';
+      paintCtx.beginPath(); paintCtx.arc(x, y, baseSize * 0.75, 0, Math.PI * 2);
+      paintCtx.fillStyle = '#000'; paintCtx.fill(); paintCtx.restore(); return;
+    }
+    paintCtx.globalCompositeOperation = 'source-over';
+    if (brush === 'crayon') {
+      const r = baseSize * 0.55, grains = Math.floor(baseSize * 2.1);
+      for (let i = 0; i < grains; i++) {
+        const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * r;
+        const gx = x + Math.cos(a) * d, gy = y + Math.sin(a) * d;
+        const tooth = (Math.sin(gx * 0.85) * Math.cos(gy * 0.85) + 1) * 0.5;
+        if (tooth > 0.24) {
+          paintCtx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${(state.opacity * (0.3 + tooth * 0.45)).toFixed(2)})`;
+          const s = 1.5 + Math.random() * 2.3; paintCtx.fillRect(gx, gy, s, s);
+        }
+      }
+    } else if (brush === 'spray') {
+      const r = baseSize * 1.35, drops = Math.floor(baseSize * 2.6);
+      for (let i = 0; i < drops; i++) {
+        const gx = x + (Math.random() + Math.random() - 1) * r, gy = y + (Math.random() + Math.random() - 1) * r;
+        if (state.lockInside && !isPointAllowed(gx, gy)) continue;
+        paintCtx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${(state.opacity * Math.max(0.1, (1 - Math.hypot(gx - x, gy - y) / r) * 0.65)).toFixed(2)})`;
+        paintCtx.beginPath(); paintCtx.arc(gx, gy, 0.8 + Math.random() * 1.4, 0, Math.PI * 2); paintCtx.fill();
+      }
+    } else if (brush === 'watercolor') {
+      const r = baseSize * 0.85, g = paintCtx.createRadialGradient(x, y, r * 0.15, x, y, r);
+      g.addColorStop(0, `rgba(${rgb.r},${rgb.g},${rgb.b},${(state.opacity * 0.085).toFixed(3)})`);
+      g.addColorStop(0.78, `rgba(${rgb.r},${rgb.g},${rgb.b},${(state.opacity * 0.13).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${rgb.r},${rgb.g},${rgb.b},0)`);
+      paintCtx.fillStyle = g; paintCtx.beginPath(); paintCtx.arc(x, y, r, 0, Math.PI * 2); paintCtx.fill();
+    } else if (brush === 'qalam') {
+      const nibL = Math.max(6, baseSize * 0.46), nibT = Math.max(1.5, baseSize * 0.1);
+      paintCtx.translate(x, y); paintCtx.rotate(-38 * Math.PI / 180);
+      paintCtx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${state.opacity.toFixed(2)})`;
+      paintCtx.beginPath(); paintCtx.roundRect(-nibL / 2, -nibT / 2, nibL, nibT, nibT / 2); paintCtx.fill();
+    } else if (brush === 'marker') {
+      paintCtx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${(state.opacity * 0.88).toFixed(2)})`;
+      paintCtx.beginPath(); paintCtx.arc(x, y, baseSize * 0.44, 0, Math.PI * 2); paintCtx.fill();
+    } else if (brush === 'glitter') {
+      const r = baseSize * 0.9;
+      for (let i = 0; i < 6; i++) {
+        const gx = x + (Math.random() - 0.5) * r * 2, gy = y + (Math.random() - 0.5) * r * 2;
+        if (state.lockInside && !isPointAllowed(gx, gy)) continue;
+        paintCtx.fillStyle = Math.random() > 0.45 ? `rgba(199, 146, 43, ${(0.6 + Math.random() * 0.4).toFixed(2)})` : `rgba(${rgb.r},${rgb.g},${rgb.b},0.8)`;
+        paintCtx.beginPath(); paintCtx.arc(gx, gy, 1.4 + Math.random() * 2, 0, Math.PI * 2); paintCtx.fill();
+      }
+    }
+    paintCtx.restore();
+  }
+
+  // Multi-Touch Pinch-to-Zoom & Pan
+  const view = { scale: 1, tx: 0, ty: 0 };
+  const activePointers = new Map();
+  let isPinching = false, pinchStartDist = 0, pinchStartScale = 1, pinchStartMid = { x: 0, y: 0 }, pinchStartTx = 0, pinchStartTy = 0;
+
+  function clampView() {
+    view.scale = Math.max(1, Math.min(3.5, view.scale));
+    if (view.scale <= 1.01) { view.scale = 1; view.tx = 0; view.ty = 0; }
+    else {
+      view.tx = Math.min(0, Math.max(canvasW - canvasW * view.scale, view.tx));
+      view.ty = Math.min(0, Math.max(canvasH - canvasH * view.scale, view.ty));
+    }
+    zoomLayer.style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.scale})`;
+    const rb = document.getElementById('btnResetZoom');
+    if (view.scale > 1.02) { rb.classList.add('visible'); document.getElementById('uiZoomPct').textContent = `${Math.round(view.scale * 100)}%`; }
+    else rb.classList.remove('visible');
+  }
+  function resetZoom() { view.scale = 1; view.tx = 0; view.ty = 0; clampView(); }
+
+  function getPointerPos(e) {
+    const r = wrapper.getBoundingClientRect();
+    return {
+      x: (e.clientX - r.left - view.tx) / view.scale,
+      y: (e.clientY - r.top - view.ty) / view.scale,
+      pressure: e.pointerType === 'pen' ? (e.pressure || 0.65) : 0.75,
+      tiltMag: e.pointerType === 'pen' ? Math.min(1, Math.hypot(e.tiltX || 0, e.tiltY || 0) / 65) : 0
+    };
+  }
+
+  wrapper.addEventListener('pointerdown', e => {
+    document.getElementById('colorPopover').classList.remove('open');
+    e.preventDefault();
+    try { wrapper.setPointerCapture(e.pointerId); } catch (err) {}
+    const r = wrapper.getBoundingClientRect();
+    activePointers.set(e.pointerId, { x: e.clientX - r.left, y: e.clientY - r.top });
+
+    if (activePointers.size >= 2) {
+      if (state.drawing) { state.drawing = false; state.lastPt = null; stopFoley(); undo(); }
+      isPinching = true;
+      const pts = Array.from(activePointers.values());
+      pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      pinchStartScale = view.scale;
+      pinchStartMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+      pinchStartTx = view.tx; pinchStartTy = view.ty;
+      return;
+    }
+
+    if (state.palmReject && e.pointerType === 'touch') {
+      showToast(state.lang === 'ur' ? 'صرف پین موڈ آن ہے — انگلی سے رنگ بھرنے کے لیے پین بٹن بند کریں' : (state.lang === 'ar' ? 'وضع القلم فقط مفعل — أغلقه للرسم بالإصبع' : 'Stylus-only mode is ON — tap the pen icon to draw with finger'));
+      return;
+    }
+    isPinching = false; pushHistory(); state.drawing = true;
+    const pt = getPointerPos(e); state.lastPt = pt;
+    const ab = (pt.y >= canvasH * SPLIT_RATIO && state.brush !== 'eraser' && state.brush !== 'glitter') ? 'qalam' : state.brush;
+    startFoley(ab); stampBrush(pt.x, pt.y, pt.pressure, pt.tiltMag, ab);
+  });
+
+  wrapper.addEventListener('pointermove', e => {
+    if (!activePointers.has(e.pointerId)) return;
+    e.preventDefault();
+    const r = wrapper.getBoundingClientRect();
+    activePointers.set(e.pointerId, { x: e.clientX - r.left, y: e.clientY - r.top });
+
+    if (isPinching && activePointers.size >= 2) {
+      const pts = Array.from(activePointers.values());
+      const ns = Math.max(1, Math.min(3.5, pinchStartScale * ((Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1) / pinchStartDist)));
+      const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+      const wx = (pinchStartMid.x - pinchStartTx) / pinchStartScale, wy = (pinchStartMid.y - pinchStartTy) / pinchStartScale;
+      view.scale = ns; view.tx = mid.x - wx * ns; view.ty = mid.y - wy * ns; clampView(); return;
+    }
+
+    if (!state.drawing || isPinching || (state.palmReject && e.pointerType === 'touch')) return;
+    const pt = getPointerPos(e), prev = state.lastPt || pt;
+    const ab = (pt.y >= canvasH * SPLIT_RATIO && state.brush !== 'eraser' && state.brush !== 'glitter') ? 'qalam' : state.brush;
+    const steps = Math.max(1, Math.ceil(Math.hypot(pt.x - prev.x, pt.y - prev.y) / (ab === 'qalam' ? 1.5 : (ab === 'glitter' ? 9 : 3))));
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      stampBrush(prev.x + (pt.x - prev.x) * t, prev.y + (pt.y - prev.y) * t, prev.pressure + (pt.pressure - prev.pressure) * t, pt.tiltMag, ab);
+    }
+    state.lastPt = pt;
+  });
+
+  function endPtr(e) {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2 && isPinching) isPinching = false;
+    if (state.drawing && activePointers.size === 0) { state.drawing = false; state.lastPt = null; stopFoley(); }
+  }
+  wrapper.addEventListener('pointerup', endPtr);
+  wrapper.addEventListener('pointercancel', endPtr);
+  wrapper.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = wrapper.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+    const os = view.scale, ns = Math.max(1, Math.min(3.5, os * (e.deltaY < 0 ? 1.12 : 0.89)));
+    view.scale = ns; view.tx = sx - ((sx - view.tx) / os) * ns; view.ty = sy - ((sy - view.ty) / os) * ns; clampView();
+  }, { passive: false });
+
+  // ON-DEVICE INSPECTION ENGINE
+  function inspectArtwork() {
+    const w = paintCanvas.width, h = paintCanvas.height, splitPx = Math.round(h * SPLIT_RATIO), step = 4;
+    const pd = paintCtx.getImageData(0, 0, w, h).data;
+    const md = maskCtx.getImageData(0, 0, w, h).data;
+    const ct = calMaskCtx.getImageData(0, 0, w, h).data;
+    const ch = calHaloCtx.getImageData(0, 0, w, h).data;
+
+    let sTot = 0, sCov = 0, dTot = 0, dOut = 0;
+    for (let y = 0; y < splitPx; y += step) {
+      for (let x = 0; x < w; x += step) {
+        const i = (y * w + x) * 4 + 3, pA = pd[i] > 28, mA = md[i] > 20;
+        if (mA) sTot++;
+        if (pA) { dTot++; if (mA) sCov++; else dOut++; }
+      }
+    }
+    let dScore = 0;
+    if (dTot >= 18) {
+      if (state.drawMode === 'copy') {
+        const ar = dTot / Math.max(1, (w * splitPx) / (step * step));
+        dScore = Math.max(5, Math.min(10, Math.round(5.5 + Math.min(1, ar / 0.085) * 4.5)));
+      } else {
+        const cov = sTot > 0 ? sCov / sTot : 0;
+        const clean = 1 - Math.min(0.45, dOut / Math.max(1, dTot));
+        dScore = Math.max(4, Math.min(10, Math.round((Math.min(1, cov / 0.6) * 0.78 + clean * 0.22) * 10)));
+      }
+    }
+
+    let cTot = 0, cHit = 0, cP = 0, cIn = 0, row = w * 4;
+    for (let y = splitPx; y < h; y += step) {
+      for (let x = 0; x < w; x += step) {
+        const i = (y * w + x) * 4 + 3, pA = pd[i] > 28, tA = ct[i] > 20, hA = ch[i] > 20;
+        if (tA) {
+          cTot++;
+          if (pA || (x + step < w && pd[i + step * 4] > 28) || (x - step >= 0 && pd[i - step * 4] > 28) || (y + step < h && pd[i + step * row] > 28) || (y - step >= splitPx && pd[i - step * row] > 28)) cHit++;
+        }
+        if (pA) { cP++; if (hA) cIn++; }
+      }
+    }
+    let cScore = 0;
+    if (cP >= 12) {
+      const cov = cTot > 0 ? cHit / cTot : 0, prec = cIn / Math.max(1, cP);
+      cScore = Math.max(4, Math.min(10, Math.round((Math.min(1, cov / 0.54) * 0.72 + Math.min(1, prec / 0.72) * 0.28) * 10)));
+    }
+
+    state.lastScores = { draw: dScore, cal: cScore };
+    const avg = (dScore + cScore) / 2;
+    const star3 = avg >= 8 ? 3 : (avg >= 5 ? 2 : (avg > 0 ? 1 : 0));
+    const st = STAGES[state.stageIdx];
+    state.stars[st.id] = Math.max(state.stars[st.id] || 0, star3);
+    try { localStorage.setItem('qaaf_studio_stars_v2', JSON.stringify(state.stars)); } catch (e) {}
+
+    updateLiveScoreBadge();
+    const t = UI_STRINGS[state.lang];
+    document.getElementById('resultStars').textContent = '★'.repeat(star3) + '☆'.repeat(3 - star3);
+    document.getElementById('resultFeedback').textContent = t.praise[star3];
+    document.getElementById('resDrawTitle').textContent = t.resDrawTitle;
+    document.getElementById('resCalTitle').textContent = t.resCalTitle;
+    document.getElementById('resDrawVal').textContent = `${dScore} / 10`;
+    document.getElementById('resCalVal').textContent = `${cScore} / 10`;
+    document.getElementById('resAyahAr').textContent = st.arabicMain;
+    document.getElementById('resAyahAr').className = st.isQuran ? 'font-quran' : 'font-arabic';
+    document.getElementById('resAyahTr').textContent = `${st.trans[state.lang]} — ${st.ref[state.lang]}`;
+    document.getElementById('btnContinueArt').textContent = t.continueBtn;
+    document.getElementById('btnNextLesson').textContent = t.nextBtn;
+
+    const catProg = getCategoryProgress(st.cat);
+    const medalBtn = document.getElementById('btnOpenResultMedal');
+    if (medalBtn) {
+      medalBtn.style.display = catProg.unlocked ? 'inline-flex' : 'none';
+      medalBtn.textContent = state.lang === 'ur' ? '🏅 تمغہ حاصل کریں' : (state.lang === 'ar' ? '🏅 استلم الوسام' : '🏅 Claim Medal');
+      medalBtn.dataset.cat = st.cat;
+    }
+    playSuccessPop();
+    document.getElementById('resultModal').classList.add('open');
+  }
+
+  function updateLiveScoreBadge() {
+    const t = UI_STRINGS[state.lang];
+    const d = state.lastScores.draw === null ? '—/10' : `${state.lastScores.draw}/10`;
+    const c = state.lastScores.cal === null ? '—/10' : `${state.lastScores.cal}/10`;
+    document.getElementById('uiLiveDrawLbl').innerHTML = `${t.drawScoreLbl}: <strong class="score-num font-bebas">${d}</strong>`;
+    document.getElementById('uiLiveCalLbl').innerHTML = `${t.calScoreLbl}: <strong class="score-num font-bebas">${c}</strong>`;
+  }
+
+  function openStage(idx) {
+    state.stageIdx = idx;
+    state.color = STAGES[idx].defaultColor;
+    state.history = [];
+    state.lastScores = { draw: null, cal: null };
+    paintCtx.save(); paintCtx.setTransform(1, 0, 0, 1, 0, 0);
+    paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height); paintCtx.restore();
+    resetZoom();
+
+    document.getElementById('homeScreen').classList.remove('active');
+    document.getElementById('studioScreen').classList.add('active');
+    updateAllUI();
+    resizeCanvases();
+  }
+
+  function renderPalette() {
+    document.getElementById('btnColorBox').style.background = state.color;
+    const spc = document.getElementById('sizePreviewCircle');
+    if (spc) spc.style.background = state.brush === 'eraser' ? '#64748B' : state.color;
+    const el = document.getElementById('colorPalette');
+    el.innerHTML = PALETTE.map(hex => `<button class="swatch ${state.color.toLowerCase() === hex.toLowerCase() ? 'active' : ''}" style="background:${hex};" data-color="${hex}" aria-label="${hex}"></button>`).join('');
+    el.querySelectorAll('.swatch').forEach(sw => {
+      sw.addEventListener('click', () => {
+        state.color = sw.dataset.color;
+        if (state.brush === 'eraser') selectBrush('crayon');
+        renderPalette();
+        document.getElementById('colorPopover').classList.remove('open');
+      });
+    });
+  }
+
+  function selectBrush(name) {
+    state.brush = name;
+    document.querySelectorAll('.brush-icon-btn[data-brush]').forEach(b => b.classList.toggle('active', b.dataset.brush === name));
+    renderPalette();
+  }
+
+  function syncBrushSize(v) {
+    state.size = Number(v);
+    document.getElementById('sizeSlider').value = state.size;
+    document.getElementById('sizeSliderQuick').value = state.size;
+    const px = Math.max(5, Math.min(20, Math.round(state.size * 0.4)));
+    const c = document.getElementById('sizePreviewCircle');
+    c.style.width = `${px}px`; c.style.height = `${px}px`;
+  }
+
+  function updateAllUI() {
+    const t = UI_STRINGS[state.lang];
+    const st = STAGES[state.stageIdx];
+    document.documentElement.lang = state.lang;
+    document.documentElement.dir = state.lang === 'en' ? 'ltr' : 'rtl';
+
+    document.getElementById('uiBackLabel').textContent = t.back;
+    document.querySelectorAll('[data-setlang]').forEach(b => b.classList.toggle('on', b.dataset.setlang === state.lang));
+    document.getElementById('segOutline').textContent = t.outline;
+    document.getElementById('segDotted').textContent = t.dotted;
+    document.getElementById('segCopy').textContent = t.copy;
+    document.querySelectorAll('.mode-tabs button').forEach(b => b.classList.toggle('on', b.dataset.drawmode === state.drawMode));
+
+    document.getElementById('ayahTopic').textContent = st.title[state.lang];
+    const arEl = document.getElementById('ayahArabic');
+    arEl.textContent = st.arabicMain;
+    arEl.className = 'ayah-arabic ' + (st.isQuran ? 'font-quran' : 'font-arabic');
+    document.getElementById('ayahTrans').textContent = st.trans[state.lang];
+    document.getElementById('ayahRef').textContent = st.ref[state.lang];
+
+    document.getElementById('uiLockLabel').textContent = t.easyMode;
+    document.getElementById('btnLockInside').classList.toggle('on', state.lockInside);
+    document.getElementById('btnPalmReject').classList.toggle('on', state.palmReject);
+    document.getElementById('btnFoley').classList.toggle('on', state.foleyOn);
+
+    document.getElementById('uiCheckLabel').textContent = t.check;
+    document.getElementById('uiUndoLabel').textContent = t.undo;
+    document.getElementById('uiClearLabel').textContent = t.clear;
+    document.getElementById('uiSaveLabel').textContent = t.save;
+    document.getElementById('uiSizeLabel').textContent = t.size;
+    document.getElementById('uiOpacityLabel').textContent = t.opacity;
+
+    updateLiveScoreBadge();
+    renderPalette();
+    renderHomeScreen();
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function saveArtwork() {
+    const out = document.createElement('canvas');
+    out.width = paintCanvas.width; out.height = paintCanvas.height;
+    const o = out.getContext('2d');
+    o.drawImage(paperCanvas, 0, 0); o.drawImage(paintCanvas, 0, 0); o.drawImage(guideCanvas, 0, 0);
+    state.album.unshift({ id: Date.now(), title: STAGES[state.stageIdx].arabicTrace, dataUrl: out.toDataURL('image/png') });
+    if (state.album.length > 12) state.album.pop();
+    try { localStorage.setItem('qaaf_studio_album_v2', JSON.stringify(state.album)); } catch (e) {}
+    playSuccessPop();
+    showToast(UI_STRINGS[state.lang].savedToast);
+  }
+
+  function renderAlbumModal() {
+    const t = UI_STRINGS[state.lang];
+    document.getElementById('uiModalTitle').textContent = t.modalTitle;
+    document.getElementById('btnCloseAlbum').textContent = t.close;
+    const g = document.getElementById('albumGrid');
+    if (!state.album.length) { g.innerHTML = `<div style="text-align:center;padding:30px;color:var(--mut);">${t.emptyAlbum}</div>`; return; }
+    g.innerHTML = state.album.map(item => `
+      <div class="album-item">
+        <img src="${item.dataUrl}" alt="${item.title}">
+        <div style="padding:8px 10px;display:flex;justify-content:space-between;align-items:center;">
+          <span class="font-arabic" style="color:var(--gold);font-weight:700;">${item.title}</span>
+          <a href="${item.dataUrl}" download="qaaf-${item.id}.png" class="pill-btn" style="min-height:28px;font-size:12px;text-decoration:none;padding:0 10px;">${t.download}</a>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // Event Wiring
+  document.getElementById('btnBackHome').addEventListener('click', () => {
+    stopLessonAudio();
+    document.getElementById('colorPopover').classList.remove('open');
+    renderHomeScreen();
+    document.getElementById('studioScreen').classList.remove('active');
+    document.getElementById('homeScreen').classList.add('active');
+  });
+
+  document.querySelectorAll('[data-setlang]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.lang = btn.dataset.setlang;
+      updateAllUI();
+      renderGuides();
+    });
+  });
+
+  document.querySelectorAll('.mode-tabs button').forEach(b => {
+    b.addEventListener('click', () => {
+      state.drawMode = b.dataset.drawmode;
+      state.lockInside = (state.drawMode !== 'copy');
+      state.traceMode = (state.drawMode === 'copy') ? 'free' : 'dots';
+      document.querySelectorAll('.trace-icon-btn').forEach(x => x.classList.toggle('active', x.dataset.trace === state.traceMode));
+      updateAllUI(); renderGuides();
+    });
+  });
+
+  document.querySelectorAll('.brush-icon-btn[data-brush]').forEach(b => {
+    b.addEventListener('click', () => { document.getElementById('colorPopover').classList.remove('open'); selectBrush(b.dataset.brush); });
+  });
+
+  document.getElementById('btnColorBox').addEventListener('click', e => {
+    e.stopPropagation();
+    document.getElementById('colorPopover').classList.toggle('open');
+  });
+
+  document.querySelectorAll('.trace-icon-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      state.traceMode = b.dataset.trace;
+      document.querySelectorAll('.trace-icon-btn').forEach(x => x.classList.toggle('active', x === b));
+      renderGuides();
+    });
+  });
+
+  document.getElementById('sizeSlider').addEventListener('input', e => syncBrushSize(e.target.value));
+  document.getElementById('sizeSliderQuick').addEventListener('input', e => syncBrushSize(e.target.value));
+  document.getElementById('opacitySlider').addEventListener('input', e => { state.opacity = Number(e.target.value) / 100; });
+
+  document.getElementById('btnLockInside').addEventListener('click', () => { state.lockInside = !state.lockInside; updateAllUI(); });
+  document.getElementById('btnPalmReject').addEventListener('click', () => {
+    state.palmReject = !state.palmReject;
+    updateAllUI();
+    showToast(state.palmReject
+      ? (state.lang === 'ur' ? 'اسٹائلس پین موڈ آن (انگلی کا ٹچ بند)' : (state.lang === 'ar' ? 'تم تفعيل وضع القلم فقط' : 'Stylus-only mode ON (finger touch paused)'))
+      : (state.lang === 'ur' ? 'انگلی اور پین دونوں سے رنگ بھریں' : (state.lang === 'ar' ? 'تم تفعيل الرسم بالإصبع والقلم' : 'Finger & stylus drawing enabled')));
+  });
+
+  document.getElementById('btnOpenResultMedal').addEventListener('click', e => {
+    document.getElementById('resultModal').classList.remove('open');
+    openMedalModal(Number(e.currentTarget.dataset.cat || 0));
+  });
+  document.getElementById('btnCloseMedal').addEventListener('click', () => {
+    document.getElementById('medalModal').classList.remove('open');
+  });
+  document.getElementById('medalChildName').addEventListener('input', e => {
+    try { localStorage.setItem('qaaf_studio_child_name_v1', e.target.value); } catch (err) {}
+    renderMedalCanvas(activeMedalCat);
+  });
+  document.getElementById('btnSaveMedal').addEventListener('click', () => {
+    renderMedalCanvas(activeMedalCat);
+    const a = document.createElement('a');
+    a.href = document.getElementById('medalCanvas').toDataURL('image/png');
+    a.download = `qaaf-canvas-medal-${activeMedalCat + 1}.png`;
+    a.click();
+    playSuccessPop();
+    showToast(UI_STRINGS[state.lang].savedToast);
+  });
+  document.getElementById('btnShareMedal').addEventListener('click', async () => {
+    renderMedalCanvas(activeMedalCat);
+    const canvas = document.getElementById('medalCanvas');
+    try {
+      if (navigator.share && canvas.toBlob) {
+        const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+        const file = new File([blob], `qaaf-canvas-medal-${activeMedalCat + 1}.png`, { type: 'image/png' });
+        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: 'Qaaf Canvas Medal', files: [file] });
+          return;
+        }
+      }
+    } catch (e) {}
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = `qaaf-canvas-medal-${activeMedalCat + 1}.png`;
+    a.click();
+    showToast(state.lang === 'ur' ? 'تمغہ محفوظ ہو گیا — اب اسے شیئر کریں!' : (state.lang === 'ar' ? 'تم حفظ الوسام — يمكنك مشاركته الآن!' : 'Medal saved — ready to share!'));
+  });
+  document.getElementById('btnFoley').addEventListener('click', () => { state.foleyOn = !state.foleyOn; if (!state.foleyOn) stopFoley(); updateAllUI(); });
+  document.getElementById('btnResetZoom').addEventListener('click', resetZoom);
+
+  document.getElementById('btnPlayAudio').addEventListener('click', playLessonAudio);
+  document.getElementById('btnUndo').addEventListener('click', undo);
+  document.getElementById('btnClear').addEventListener('click', clearPaint);
+  document.getElementById('btnSaveArt').addEventListener('click', saveArtwork);
+  document.getElementById('btnCheckArt').addEventListener('click', () => { document.getElementById('colorPopover').classList.remove('open'); inspectArtwork(); });
+
+  document.getElementById('btnContinueArt').addEventListener('click', () => document.getElementById('resultModal').classList.remove('open'));
+  document.getElementById('btnNextLesson').addEventListener('click', () => {
+    document.getElementById('resultModal').classList.remove('open');
+    openStage((state.stageIdx + 1) % STAGES.length);
+  });
+  document.getElementById('resultModal').addEventListener('click', e => { if (e.target.id === 'resultModal') document.getElementById('resultModal').classList.remove('open'); });
+
+  document.getElementById('btnAlbum').addEventListener('click', () => {
+    document.getElementById('colorPopover').classList.remove('open');
+    renderAlbumModal(); document.getElementById('albumModal').classList.add('open');
+  });
+  document.getElementById('btnCloseAlbum').addEventListener('click', () => document.getElementById('albumModal').classList.remove('open'));
+  document.getElementById('albumModal').addEventListener('click', e => { if (e.target.id === 'albumModal') document.getElementById('albumModal').classList.remove('open'); });
+  document.addEventListener('click', e => { if (!e.target.closest('#colorPopover') && !e.target.closest('#btnColorBox')) document.getElementById('colorPopover').classList.remove('open'); });
+
+  window.addEventListener('resize', resizeCanvases);
+  window.addEventListener('load', () => {
+    updateAllUI();
+    resizeCanvases();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => renderGuides());
+    requestAnimationFrame(animateFX);
+  });
+})();
+</script>
+</body>
+</html>

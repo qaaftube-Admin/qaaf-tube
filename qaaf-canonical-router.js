@@ -30,6 +30,17 @@
       }
     },
     {
+      slug: "qaaf-canvas",
+      aliases: ["qaaf_canvas", "qaaf-studio", "g_qaaf_canvas", "canvas"],
+      title: "QAAF Canvas",
+      directUrl: "https://qaaftube.com/?game=qaaf-canvas",
+      launcher: function () {
+        if (typeof window.openAndPlayGame === "function") return window.openAndPlayGame("g_qaaf_canvas");
+        if (typeof window.switchKidsTab === "function") return window.switchKidsTab("games");
+        return false;
+      }
+    },
+    {
       slug: "asma-ul-husna-coloring",
       aliases: ["asma_coloring", "coloring", "asma-ul-husna", "qaaf_coloring", "g_coloring"],
       title: "Asma-ul-Husna Coloring",

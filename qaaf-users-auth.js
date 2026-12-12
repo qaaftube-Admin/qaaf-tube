@@ -5907,7 +5907,23 @@
     blockedByParent: false,
     externalFile: "./qaaf-games/games/coloring.html?v=115.0"
   };
+  var QAAF_CANVAS_GAME_OBJ = {
+    id: "g_qaaf_canvas",
+    slug: "qaaf-canvas",
+    category: "qaaf_simple",
+    icon: "🎨",
+    title: "QAAF Canvas (30 Stages)",
+    desc: "30 Stages Islamic Art, Arabic Coloring, Quran Recitation & Shareable Medals",
+    thumb: "./qaaf-games/game_qaaf_canvas.jpg",
+    size: "125 KB",
+    installed: true,
+    blockedByParent: false,
+    externalFile: "./qaaf-games/games/qaaf-canvas.html?v=20261212"
+  };
   if (typeof gamesData !== "undefined" && Array.isArray(gamesData)) {
+    if (!gamesData.some(function(g) { return g && (g.id === "g_qaaf_canvas" || g.slug === "qaaf-canvas"); })) {
+      gamesData.unshift(QAAF_CANVAS_GAME_OBJ);
+    }
     if (!gamesData.some(function(g) { return g && (g.id === "g_coloring" || g.slug === "coloring"); })) {
       gamesData.push(COLORING_GAME_OBJ);
     }
