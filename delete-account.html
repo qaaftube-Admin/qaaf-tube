@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Delete Account — QAAF Tube</title>
+  <style>
+  :root {
+    --bg: #06281E;
+    --bg-card: #0b382a;
+    --bg-soft: #104535;
+    --gold: #D4AF37;
+    --gold-light: #FDE68A;
+    --text: #F8FAFC;
+    --muted: #CBD5E1;
+    --border: rgba(212, 175, 55, 0.28);
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    background: linear-gradient(180deg, #041d15 0%, #06281E 40%, #072f23 100%);
+    color: var(--text);
+    line-height: 1.7;
+    min-height: 100vh;
+    padding: 0 16px 64px;
+  }
+  .topbar {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 20px 0 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--gold-light);
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: 0.3px;
+  }
+  .brand-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #164e3a, #D4AF37);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #06281E;
+    font-weight: 900;
+    font-size: 16px;
+  }
+  .nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 14px;
+  }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav-links a:hover, .nav-links a.active {
+    background: rgba(212, 175, 55, 0.16);
+    color: var(--gold-light);
+  }
+  .container {
+    max-width: 880px;
+    margin: 28px auto 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 34px 28px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  }
+  h1 {
+    color: var(--gold-light);
+    font-size: 30px;
+    line-height: 1.25;
+    margin-bottom: 8px;
+  }
+  .meta {
+    color: var(--muted);
+    font-size: 13.5px;
+    margin-bottom: 26px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  h2 {
+    color: var(--gold);
+    font-size: 19px;
+    margin-top: 28px;
+    margin-bottom: 10px;
+  }
+  p {
+    color: var(--text);
+    margin-bottom: 12px;
+    font-size: 15.5px;
+  }
+  ul, ol {
+    margin: 8px 0 16px 22px;
+    color: var(--text);
+    font-size: 15.5px;
+  }
+  li { margin-bottom: 7px; }
+  a { color: var(--gold-light); }
+  .callout {
+    background: var(--bg-soft);
+    border-left: 4px solid var(--gold);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin: 20px 0;
+  }
+  .callout strong { color: var(--gold-light); }
+  .btn {
+    display: inline-block;
+    background: linear-gradient(135deg, #D4AF37, #b8911f);
+    color: #06281E !important;
+    font-weight: 800;
+    text-decoration: none;
+    padding: 12px 22px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    font-size: 15px;
+    margin-top: 8px;
+  }
+  .btn-danger {
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    color: #ffffff !important;
+  }
+  .form-box {
+    background: rgba(6, 40, 30, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-top: 18px;
+  }
+  .form-box label {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--gold-light);
+    margin-bottom: 6px;
+  }
+  .form-box input, .form-box textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #041d15;
+    color: #ffffff;
+    font-size: 14.5px;
+    margin-bottom: 14px;
+  }
+  footer {
+    max-width: 880px;
+    margin: 28px auto 0;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  @media (max-width: 600px) {
+    .container { padding: 24px 18px; }
+    h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="https://qaaftube.com/">
+      <span class="brand-badge">Q</span>
+      <span>QAAF Tube</span>
+    </a>
+    <nav class="nav-links">
+      <a href="https://qaaftube.com/">Home</a>
+      <a href="privacy.html" class="">Privacy Policy</a>
+      <a href="terms.html" class="">Terms of Use</a>
+      <a href="delete-account.html" class="active">Delete Account</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    
+    <h1>Delete Your QAAF Tube Account &amp; Data</h1>
+    <div class="meta">
+      <strong>App:</strong> QAAF Tube (<code>com.qaaftube.muslimfamilykids</code>) &nbsp;|&nbsp;
+      <strong>Developer:</strong> DESIGN TO 3D &nbsp;|&nbsp;
+      <strong>Support:</strong> <a href="mailto:contact@qaaftube.com">contact@qaaftube.com</a>
+    </div>
+
+    <p>
+      You have complete control over your QAAF Tube Family Account. You can permanently delete your account and all associated cloud
+      and local data either <strong>instantly inside the app</strong> or by submitting a <strong>web/email deletion request</strong> below.
+    </p>
+
+    <h2>Option 1: Instant Deletion Inside the QAAF Tube App (Recommended)</h2>
+    <ol>
+      <li>Open the <strong>QAAF Tube</strong> app on your Android phone or tablet.</li>
+      <li>Tap the <strong>Profile</strong> tab in the bottom navigation bar.</li>
+      <li>Scroll down and tap <strong>Delete Account</strong>.</li>
+      <li>Review the confirmation notice and tap <strong>Yes, Delete Permanently</strong>.</li>
+    </ol>
+    <div class="callout">
+      <strong>Immediate Effect:</strong> In-app deletion immediately removes your cloud account record from Firebase and wipes your
+      local preferences, watch history, favorites, and Parental PIN from the device.
+    </div>
+
+    <h2>Option 2: Request Deletion Online (If You Uninstalled the App)</h2>
+    <p>
+      If you no longer have the QAAF Tube app installed, enter your registered email address below to generate a verified deletion request
+      to our team, or email <a href="mailto:contact@qaaftube.com?subject=Account%20Deletion%20Request%20-%20QAAF%20Tube">contact@qaaftube.com</a>
+      directly with the subject line <code>Account Deletion Request - QAAF Tube</code>.
+    </p>
+
+    <div class="form-box">
+      <label for="delEmail">Registered Account Email Address</label>
+      <input type="email" id="delEmail" placeholder="example@gmail.com" required />
+      <label for="delNote">Optional Note (e.g., display name or reason)</label>
+      <textarea id="delNote" rows="3" placeholder="Please permanently delete my QAAF Tube account and all associated data."></textarea>
+      <button type="button" class="btn btn-danger" onclick="submitDeletionRequest()">Send Account Deletion Request</button>
+      <p id="delStatus" style="margin-top:12px; color:#FDE68A; font-size:14px; display:none;"></p>
+    </div>
+
+    <h2>What Data Is Deleted?</h2>
+    <p>When your account is deleted, <strong>100% of your personal and synced account data</strong> is permanently removed:</p>
+    <ul>
+      <li>Account profile (display name, email address, login credentials)</li>
+      <li>Parental Lock 6-digit PIN and recovery word</li>
+      <li>Saved favorite videos and watch history</li>
+      <li>Language preferences and Kids Lock settings</li>
+      <li>Parent-defined blocked channels and blocked video lists</li>
+      <li>Synced educational game star progress</li>
+    </ul>
+
+    <h2>Data Retention Period</h2>
+    <ul>
+      <li><strong>In-App Deletion:</strong> Deleted <strong>immediately</strong> (0 days retention).</li>
+      <li><strong>Email / Web Deletion Requests:</strong> Verified and permanently deleted within <strong>7 business days</strong>.</li>
+      <li><strong>Retained Data:</strong> None. DESIGN TO 3D retains no personal user records after account deletion is completed.</li>
+    </ul>
+
+    <script>
+      function submitDeletionRequest() {
+        var email = (document.getElementById('delEmail').value || '').trim();
+        var note = (document.getElementById('delNote').value || '').trim();
+        var status = document.getElementById('delStatus');
+        if (!email || email.indexOf('@') === -1) {
+          status.style.display = 'block';
+          status.textContent = 'Please enter a valid registered email address.';
+          return;
+        }
+        var subject = encodeURIComponent('Account Deletion Request - QAAF Tube (' + email + ')');
+        var body = encodeURIComponent(
+          'Assalam o Alaikum DESIGN TO 3D / QAAF Tube Support,\n\n' +
+          'Please permanently delete my QAAF Tube account and all associated data.\n' +
+          'Registered Email: ' + email + '\n' +
+          (note ? 'Additional Note: ' + note + '\n' : '') +
+          '\nThank you.'
+        );
+        status.style.display = 'block';
+        status.textContent = 'Opening your email app to send the deletion request to contact@qaaftube.com...';
+        window.location.href = 'mailto:contact@qaaftube.com?subject=' + subject + '&body=' + body;
+      }
+    </script>
+
+  </main>
+
+  <footer>
+    <p>&copy; 2026 QAAF Tube &bull; Operated by <strong>DESIGN TO 3D</strong>, Karachi, Pakistan.</p>
+    <p style="margin-top:6px;">Support: <a href="mailto:contact@qaaftube.com">contact@qaaftube.com</a></p>
+  </footer>
+</body>
+</html>

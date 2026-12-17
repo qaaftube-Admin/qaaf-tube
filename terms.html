@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terms of Use — QAAF Tube</title>
+  <style>
+  :root {
+    --bg: #06281E;
+    --bg-card: #0b382a;
+    --bg-soft: #104535;
+    --gold: #D4AF37;
+    --gold-light: #FDE68A;
+    --text: #F8FAFC;
+    --muted: #CBD5E1;
+    --border: rgba(212, 175, 55, 0.28);
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    background: linear-gradient(180deg, #041d15 0%, #06281E 40%, #072f23 100%);
+    color: var(--text);
+    line-height: 1.7;
+    min-height: 100vh;
+    padding: 0 16px 64px;
+  }
+  .topbar {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 20px 0 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--gold-light);
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: 0.3px;
+  }
+  .brand-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #164e3a, #D4AF37);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #06281E;
+    font-weight: 900;
+    font-size: 16px;
+  }
+  .nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 14px;
+  }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav-links a:hover, .nav-links a.active {
+    background: rgba(212, 175, 55, 0.16);
+    color: var(--gold-light);
+  }
+  .container {
+    max-width: 880px;
+    margin: 28px auto 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 34px 28px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  }
+  h1 {
+    color: var(--gold-light);
+    font-size: 30px;
+    line-height: 1.25;
+    margin-bottom: 8px;
+  }
+  .meta {
+    color: var(--muted);
+    font-size: 13.5px;
+    margin-bottom: 26px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  h2 {
+    color: var(--gold);
+    font-size: 19px;
+    margin-top: 28px;
+    margin-bottom: 10px;
+  }
+  p {
+    color: var(--text);
+    margin-bottom: 12px;
+    font-size: 15.5px;
+  }
+  ul, ol {
+    margin: 8px 0 16px 22px;
+    color: var(--text);
+    font-size: 15.5px;
+  }
+  li { margin-bottom: 7px; }
+  a { color: var(--gold-light); }
+  .callout {
+    background: var(--bg-soft);
+    border-left: 4px solid var(--gold);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin: 20px 0;
+  }
+  .callout strong { color: var(--gold-light); }
+  .btn {
+    display: inline-block;
+    background: linear-gradient(135deg, #D4AF37, #b8911f);
+    color: #06281E !important;
+    font-weight: 800;
+    text-decoration: none;
+    padding: 12px 22px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    font-size: 15px;
+    margin-top: 8px;
+  }
+  .btn-danger {
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    color: #ffffff !important;
+  }
+  .form-box {
+    background: rgba(6, 40, 30, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-top: 18px;
+  }
+  .form-box label {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--gold-light);
+    margin-bottom: 6px;
+  }
+  .form-box input, .form-box textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #041d15;
+    color: #ffffff;
+    font-size: 14.5px;
+    margin-bottom: 14px;
+  }
+  footer {
+    max-width: 880px;
+    margin: 28px auto 0;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  @media (max-width: 600px) {
+    .container { padding: 24px 18px; }
+    h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="https://qaaftube.com/">
+      <span class="brand-badge">Q</span>
+      <span>QAAF Tube</span>
+    </a>
+    <nav class="nav-links">
+      <a href="https://qaaftube.com/">Home</a>
+      <a href="privacy.html" class="">Privacy Policy</a>
+      <a href="terms.html" class="active">Terms of Use</a>
+      <a href="delete-account.html" class="">Delete Account</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    
+    <h1>Terms of Use</h1>
+    <div class="meta">
+      <strong>Effective Date:</strong> December 17, 2026 &nbsp;|&nbsp;
+      <strong>App &amp; Website:</strong> QAAF Tube (<code>com.qaaftube.muslimfamilykids</code> &amp; <code>qaaftube.com</code>) &nbsp;|&nbsp;
+      <strong>Operated by:</strong> DESIGN TO 3D
+    </div>
+
+    <p>
+      Welcome to <strong>QAAF Tube</strong>. By downloading, accessing, or using the QAAF Tube mobile application, Android TV application,
+      or website (<code>https://qaaftube.com</code>), you agree to be bound by these Terms of Use and our
+      <a href="privacy.html">Privacy Policy</a>.
+    </p>
+
+    <h2>1. Eligibility &amp; Family Supervision</h2>
+    <p>
+      Account registration on QAAF Tube is intended for users aged <strong>13 years and older</strong>, or for parents and legal guardians
+      setting up a supervised family experience for their household. Parents and guardians are responsible for configuring Parental PINs,
+      Kids Lock timers, and supervising children's use of the app.
+    </p>
+
+    <h2>2. Purpose &amp; Curated Halal Content</h2>
+    <p>
+      QAAF Tube curates Islamic, educational, and music-free family videos along with original Islamic educational games.
+      While our moderation team actively reviews listed videos and channels, video streams are hosted by third-party platforms (YouTube).
+      If you ever encounter a video that does not meet our family-safe guidelines, you may block it immediately in the app or report it to
+      <a href="mailto:contact@qaaftube.com">contact@qaaftube.com</a>.
+    </p>
+
+    <h2>3. Third-Party Content &amp; YouTube Terms</h2>
+    <p>
+      QAAF Tube embeds publicly available YouTube videos using the official YouTube player. QAAF Tube does not download, re-host, or claim
+      ownership over third-party YouTube videos, and does not interfere with YouTube's standard player controls or monetization.
+      Your use of embedded YouTube playback is also governed by the
+      <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a>.
+    </p>
+
+    <h2>4. User Accounts &amp; Security</h2>
+    <ul>
+      <li>You are responsible for keeping your account password and 6-digit Parental PIN confidential.</li>
+      <li>You agree not to misuse the video request feature, attempt unauthorized access to administrative tools, or disrupt QAAF Tube services.</li>
+      <li>You may delete your account at any time inside the app (<strong>Profile &rarr; Delete Account</strong>) or through our <a href="delete-account.html">Account Deletion page</a>.</li>
+    </ul>
+
+    <h2>5. Original Games &amp; Intellectual Property</h2>
+    <p>
+      All original QAAF Tube software, branding, artwork, UI designs, and built-in games (including Bike Racing 3D, Desk Racer Pro,
+      QAAF Canvas, Asma-ul-Husna Coloring, Word Search, Quran &amp; Sunnah Quiz, Arabic Alphabet Puzzle, and Masjid &amp; Wudu Builder)
+      are the intellectual property of <strong>DESIGN TO 3D</strong>. You may use them solely for personal, non-commercial family enjoyment.
+    </p>
+
+    <h2>6. QAAF Pro &amp; Promo Codes</h2>
+    <p>
+      Certain optional game stages or supporter features may be unlocked via QAAF Pro memberships or authorized promotional codes.
+      Promo codes are non-transferable and subject to fair-use verification.
+    </p>
+
+    <h2>7. Disclaimer &amp; Limitation of Liability</h2>
+    <p>
+      QAAF Tube is provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo; basis without warranties of any kind.
+      To the fullest extent permitted by law, DESIGN TO 3D shall not be liable for indirect or incidental damages arising from
+      service interruptions, third-party YouTube availability, or device compatibility.
+    </p>
+
+    <h2>8. Updates to Terms</h2>
+    <p>
+      We may revise these Terms of Use as QAAF Tube grows. Continued use of the app or website after updates take effect constitutes
+      acceptance of the revised terms.
+    </p>
+
+    <h2>9. Contact Information</h2>
+    <p>
+      Questions or legal notices regarding these Terms may be sent to:<br />
+      <strong>DESIGN TO 3D</strong> &mdash; <a href="mailto:contact@qaaftube.com">contact@qaaftube.com</a><br />
+      Karachi, Pakistan.
+    </p>
+
+  </main>
+
+  <footer>
+    <p>&copy; 2026 QAAF Tube &bull; Operated by <strong>DESIGN TO 3D</strong>, Karachi, Pakistan.</p>
+    <p style="margin-top:6px;">Support: <a href="mailto:contact@qaaftube.com">contact@qaaftube.com</a></p>
+  </footer>
+</body>
+</html>

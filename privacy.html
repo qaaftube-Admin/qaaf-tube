@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — QAAF Tube</title>
+  <style>
+  :root {
+    --bg: #06281E;
+    --bg-card: #0b382a;
+    --bg-soft: #104535;
+    --gold: #D4AF37;
+    --gold-light: #FDE68A;
+    --text: #F8FAFC;
+    --muted: #CBD5E1;
+    --border: rgba(212, 175, 55, 0.28);
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    background: linear-gradient(180deg, #041d15 0%, #06281E 40%, #072f23 100%);
+    color: var(--text);
+    line-height: 1.7;
+    min-height: 100vh;
+    padding: 0 16px 64px;
+  }
+  .topbar {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 20px 0 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--gold-light);
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: 0.3px;
+  }
+  .brand-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #164e3a, #D4AF37);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #06281E;
+    font-weight: 900;
+    font-size: 16px;
+  }
+  .nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 14px;
+  }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav-links a:hover, .nav-links a.active {
+    background: rgba(212, 175, 55, 0.16);
+    color: var(--gold-light);
+  }
+  .container {
+    max-width: 880px;
+    margin: 28px auto 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 34px 28px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  }
+  h1 {
+    color: var(--gold-light);
+    font-size: 30px;
+    line-height: 1.25;
+    margin-bottom: 8px;
+  }
+  .meta {
+    color: var(--muted);
+    font-size: 13.5px;
+    margin-bottom: 26px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  h2 {
+    color: var(--gold);
+    font-size: 19px;
+    margin-top: 28px;
+    margin-bottom: 10px;
+  }
+  p {
+    color: var(--text);
+    margin-bottom: 12px;
+    font-size: 15.5px;
+  }
+  ul, ol {
+    margin: 8px 0 16px 22px;
+    color: var(--text);
+    font-size: 15.5px;
+  }
+  li { margin-bottom: 7px; }
+  a { color: var(--gold-light); }
+  .callout {
+    background: var(--bg-soft);
+    border-left: 4px solid var(--gold);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin: 20px 0;
+  }
+  .callout strong { color: var(--gold-light); }
+  .btn {
+    display: inline-block;
+    background: linear-gradient(135deg, #D4AF37, #b8911f);
+    color: #06281E !important;
+    font-weight: 800;
+    text-decoration: none;
+    padding: 12px 22px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    font-size: 15px;
+    margin-top: 8px;
+  }
+  .btn-danger {
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    color: #ffffff !important;
+  }
+  .form-box {
+    background: rgba(6, 40, 30, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-top: 18px;
+  }
+  .form-box label {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--gold-light);
+    margin-bottom: 6px;
+  }
+  .form-box input, .form-box textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #041d15;
+    color: #ffffff;
+    font-size: 14.5px;
+    margin-bottom: 14px;
+  }
+  footer {
+    max-width: 880px;
+    margin: 28px auto 0;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  @media (max-width: 600px) {
+    .container { padding: 24px 18px; }
+    h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="https://qaaftube.com/">
+      <span class="brand-badge">Q</span>
+      <span>QAAF Tube</span>
+    </a>
+    <nav class="nav-links">
+      <a href="https://qaaftube.com/">Home</a>
+      <a href="privacy.html" class="active">Privacy Policy</a>
+      <a href="terms.html" class="">Terms of Use</a>
+      <a href="delete-account.html" class="">Delete Account</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    
+    <h1>Privacy Policy</h1>
+    <div class="meta">
+      <strong>Effective Date:</strong> December 17, 2026 &nbsp;|&nbsp;
+      <strong>App &amp; Website:</strong> QAAF Tube (<code>com.qaaftube.muslimfamilykids</code> &amp; <code>qaaftube.com</code>) &nbsp;|&nbsp;
+      <strong>Developer:</strong> DESIGN TO 3D
+    </div>
+
+    <p>
+      <strong>QAAF Tube</strong> is a curated, music-free Islamic family video and educational game platform developed and operated by
+      <strong>DESIGN TO 3D</strong> (Karachi, Pakistan). We respect your family's privacy and are committed to protecting your personal information
+      with complete transparency.
+    </p>
+
+    <div class="callout">
+      <strong>Our Core Privacy Promise:</strong> QAAF Tube does not sell your personal data, does not use third-party behavioral ad trackers,
+      and lets you permanently delete your account and all synced data at any time.
+    </div>
+
+    <h2>1. Information We Collect</h2>
+    <p>You can browse curated videos and play educational games on QAAF Tube without creating an account. If you choose to create an optional QAAF Tube Family Account, we collect only the minimum data needed to sync your family preferences across devices:</p>
+    <ul>
+      <li><strong>Account Information:</strong> Display name, email address, and encrypted/hashed login credentials.</li>
+      <li><strong>Parental Controls:</strong> Your optional 6-digit Parental Lock PIN, recovery word, Kids Lock timer settings, and parent-managed channel/video blocklists.</li>
+      <li><strong>App Preferences &amp; Activity:</strong> Selected UI and content language, saved favorite videos, recent watch history, and educational game star progress.</li>
+      <li><strong>User-Submitted Video Requests:</strong> If you submit a YouTube link for Halal curation review, we store the submitted URL, title, and status.</li>
+    </ul>
+
+    <h2>2. How We Use Your Information</h2>
+    <ul>
+      <li>To authenticate your account and sync your favorites, watch history, language settings, and parental controls across your devices.</li>
+      <li>To maintain Kids Lock mode and enforce your family's blocked channels or screen-time limits.</li>
+      <li>To provide customer support when you contact us at <a href="mailto:contact@qaaftube.com">contact@qaaftube.com</a>.</li>
+      <li>To notify you of important app updates or safety announcements.</li>
+    </ul>
+
+    <h2>3. Third-Party Services &amp; YouTube API Services</h2>
+    <p>QAAF Tube uses trusted infrastructure providers to deliver videos and educational games:</p>
+    <ul>
+      <li><strong>YouTube Embedded Player:</strong> Videos in QAAF Tube are played using the official YouTube embedded player. By watching videos through QAAF Tube, you are also subject to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a> and <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</li>
+      <li><strong>Firebase Realtime Database (Google):</strong> Used to securely store optional account sync data and the curated Halal video catalog.</li>
+      <li><strong>Cloudflare R2:</strong> Used solely to host static assets for our original 3D educational games without collecting personal data.</li>
+    </ul>
+
+    <h2>4. Family &amp; Children's Privacy</h2>
+    <p>
+      QAAF Tube accounts are intended to be created and managed by parents, guardians, or users aged 13 and older.
+      Parents can enable <strong>Kids Lock</strong> inside the app to create a safe, supervised viewing environment for younger children.
+      We do not knowingly collect personal information directly from children under 13 without parental involvement.
+      If you believe a child has created an account without parental consent, please delete the account immediately via the app or contact
+      <a href="mailto:contact@qaaftube.com">contact@qaaftube.com</a>.
+    </p>
+
+    <h2>5. Data Storage, Security &amp; Retention</h2>
+    <p>
+      All communication between the QAAF Tube app, website, and cloud servers is encrypted in transit via HTTPS/TLS.
+      We retain your optional account data only for as long as your account remains active.
+    </p>
+
+    <h2>6. Your Rights &amp; Account Deletion</h2>
+    <p>You have the right to access, update, or permanently delete your account and associated data at any time:</p>
+    <ul>
+      <li><strong>In-App Instant Deletion:</strong> Open QAAF Tube &rarr; tap <strong>Profile</strong> &rarr; tap <strong>Delete Account</strong> &rarr; confirm deletion. Your cloud record and local app data are deleted immediately.</li>
+      <li><strong>Web / Email Deletion Request:</strong> Visit our dedicated <a href="delete-account.html">Delete Account page</a> or email <a href="mailto:contact@qaaftube.com">contact@qaaftube.com</a> from your registered email address.</li>
+    </ul>
+
+    <h2>7. Changes to This Policy</h2>
+    <p>
+      We may update this Privacy Policy from time to time to reflect app improvements or legal requirements.
+      The latest version will always be published at <code>https://qaaftube.com/privacy.html</code> with an updated effective date.
+    </p>
+
+    <h2>8. Contact Us</h2>
+    <p>
+      <strong>Developer / Organization:</strong> DESIGN TO 3D<br />
+      <strong>Address:</strong> 3rd Floor, B-301, Block-19, LS-63 Chayel Residency, FB Area, Gulberg Town, Karachi, 74200, Pakistan<br />
+      <strong>Email:</strong> <a href="mailto:contact@qaaftube.com">contact@qaaftube.com</a>
+    </p>
+
+  </main>
+
+  <footer>
+    <p>&copy; 2026 QAAF Tube &bull; Operated by <strong>DESIGN TO 3D</strong>, Karachi, Pakistan.</p>
+    <p style="margin-top:6px;">Support: <a href="mailto:contact@qaaftube.com">contact@qaaftube.com</a></p>
+  </footer>
+</body>
+</html>
