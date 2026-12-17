@@ -1908,39 +1908,86 @@
 
   var REAL_GAMES_CATALOG = [
     {
-      id: "qaaf_games_main_hub",
-      mainCat: "qaaf_2d",
-      title: "QAAF Games",
-      icon: "\ud83c\udfae",
-      path: "qaaf-games/qaaf-games.html?v=115.0"
-    },
-    {
-      id: "quran_game_01_birr",
-      mainCat: "qaaf_quran",
-      title: "1. Ayat al-Birr — Surah Al-Baqarah (177)",
-      icon: "\ud83d\udcd6",
-      path: "Qaaf quran Games/index.html"
-    },
-    {
-      id: "quran_game_02_muminun",
-      mainCat: "qaaf_quran",
-      title: "2. Sifat al-Muminun — Surah Al-Mu'minun (1-11)",
-      icon: "\ud83c\udf1f",
-      path: "Qaaf quran Games/game-02-sifat-al-muminun.html"
-    },
-    {
-      id: "quran_game_03_asr",
-      mainCat: "qaaf_quran",
-      title: "3. Surah Al-Asr — Interactive Tafsir & Quiz",
-      icon: "\u23f3",
-      path: "Qaaf quran Games/game-03-surah-al-asr.html"
-    },
-    {
-      id: "game_3d_01_desk_racer",
+      id: "bike_racing_3d",
       mainCat: "qaaf_3d",
-      title: "1. Desk Racer Pro",
-      icon: "\ud83c\udfce\ufe0f",
+      title: "Bike Racing 3D",
+      subtitle: "3D Desert Track • Music-Free",
+      badge: "3D",
+      cover: "qaaf-games/covers/game_bike_racing_3d.jpg",
+      path: "https://pub-5241f011e0704a3799e1dda07aca985d.r2.dev/bike-racing/index.html?v=20261209"
+    },
+    {
+      id: "desk_racer_pro",
+      mainCat: "qaaf_3d",
+      title: "Desk Racer Pro",
+      subtitle: "3D Track Adventure • Music-Free",
+      badge: "3D",
+      cover: "qaaf-games/covers/game_desk_racer_pro.jpg",
       path: "https://pub-5241f011e0704a3799e1dda07aca985d.r2.dev/desk-racer-pro/index.html?v=20261209"
+    },
+    {
+      id: "qaaf_canvas",
+      mainCat: "qaaf_2d",
+      title: "QAAF Canvas",
+      subtitle: "30 Stages • Islamic Art & Quran",
+      badge: "30 Stages",
+      cover: "qaaf-games/covers/game_qaaf_canvas.jpg",
+      path: "qaaf-games/games/qaaf-canvas.html"
+    },
+    {
+      id: "coloring",
+      mainCat: "qaaf_2d",
+      title: "Asma-ul-Husna Coloring",
+      subtitle: "99 Names Art Studio • Save Card",
+      badge: "Art",
+      cover: "qaaf-games/covers/game_asma_coloring.jpg",
+      path: "qaaf-games/games/coloring.html"
+    },
+    {
+      id: "quran_fatihah",
+      mainCat: "qaaf_quran",
+      title: "Surah Al-Fatihah Quranic Games",
+      subtitle: "Interactive Quranic Ayah Games • Upgrading Soon",
+      badge: "Coming Soon",
+      cover: "qaaf-games/covers/game_quran_fatihah.jpg",
+      path: "Qaaf quran Games/index.html",
+      comingSoon: true
+    },
+    {
+      id: "wordsearch",
+      mainCat: "qaaf_2d",
+      title: "Word Search Puzzle",
+      subtitle: "10 Stages • Islamic Words",
+      badge: "10 Stages",
+      cover: "qaaf-games/covers/game_word_search.jpg",
+      path: "qaaf-games/games/wordsearch.html?game=wordsearch"
+    },
+    {
+      id: "quiz",
+      mainCat: "qaaf_2d",
+      title: "Quran & Sunnah Quiz",
+      subtitle: "10 Stages • Male Voice Audio",
+      badge: "10 Stages",
+      cover: "qaaf-games/covers/game_quran_quiz.jpg",
+      path: "qaaf-games/games/quiz.html?game=quiz"
+    },
+    {
+      id: "alphabet",
+      mainCat: "qaaf_2d",
+      title: "Arabic Alphabet Puzzle",
+      subtitle: "10 Stages • Match Alif to Ya",
+      badge: "10 Stages",
+      cover: "qaaf-games/covers/game_arabic_alphabet.jpg",
+      path: "qaaf-games/games/alphabet.html?game=alphabet"
+    },
+    {
+      id: "masjid",
+      mainCat: "qaaf_2d",
+      title: "Masjid & Wudu Builder",
+      subtitle: "10 Stages • Build & Learn",
+      badge: "10 Stages",
+      cover: "qaaf-games/covers/game_masjid_wudu.jpg",
+      path: "qaaf-games/games/masjid.html?game=masjid"
     }
   ];
 
@@ -1948,11 +1995,6 @@
   window.activeMainGameCat = "";
 
   window.selectMainGameCategory = function(catId) {
-    if (catId === "qaaf_2d") {
-      /* Directly open the QAAF Games Hub where the 5 games are already listed! */
-      window.openInstalledGameModal("qaaf_games_main_hub");
-      return;
-    }
     window.activeMainGameCat = (window.activeMainGameCat === catId) ? "" : catId;
     window.renderGames();
   };
@@ -1973,7 +2015,6 @@
       if (gSec) gSec.classList.remove("hidden");
       if (bG) bG.className = "px-3.5 py-1 rounded-full text-xs font-bold transition bg-[#164e3a] text-white shadow cursor-pointer flex items-center gap-1";
       if (bV) bV.className = "px-3.5 py-1 rounded-full text-xs font-bold transition text-slate-300 hover:text-white cursor-pointer flex items-center gap-1";
-      window.activeMainGameCat = "";
       if (typeof window.renderGames === "function") window.renderGames();
     } else {
       document.body.classList.remove("qaaf-games-mode-active");
@@ -1991,90 +2032,65 @@
 
     var headEl = document.getElementById("qaafSimpleGamesHeading");
     if (headEl) {
-      headEl.innerHTML = '<span class="text-xl">\ud83c\udfae</span> <span>QAAF Kids Islamic Games Zone</span>';
+      headEl.innerHTML = '<span>QAAF Islamic Games</span>';
     }
 
-    var activeCat = window.activeMainGameCat || "";
+    var disabledMap = {};
+    try {
+      disabledMap = JSON.parse(localStorage.getItem("qaaf_disabled_games_map") || "{}") || {};
+    } catch (e) {}
 
-    var catTabsHtml =
-      '<div class="col-span-full grid grid-cols-1 sm:grid-cols-3 gap-3 mb-2">' +
-        /* Category 1: QAAF Games (Opens qaaf-games.html directly on click!) */
-        '<button type="button" onclick="window.selectMainGameCategory(\'qaaf_2d\')" class="flex items-center justify-between px-4 py-4 rounded-2xl border-2 border-emerald-500/50 bg-[#0d1f1a] hover:bg-[#16382b] text-white transition cursor-pointer text-left shadow-lg">' +
-          '<div class="flex items-center gap-3 min-w-0">' +
-            '<span class="text-2xl shrink-0">\ud83c\udfae</span>' +
-            '<div class="min-w-0">' +
-              '<div class="text-sm sm:text-base font-extrabold truncate">1. QAAF Games</div>' +
-              '<div class="text-[11px] text-slate-400 truncate">Simple Puzzles, Quiz &amp; Builder</div>' +
+    var visibleGames = REAL_GAMES_CATALOG.filter(function(g) {
+      return !disabledMap[g.id];
+    });
+
+    grid.className = "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 pb-16";
+    grid.innerHTML = visibleGames.map(function(g) {
+      var isLocked = Boolean(g.comingSoon);
+      var lockOverlay = isLocked
+        ? '<div class="absolute inset-0 bg-[#06281E]/65 flex flex-col items-center justify-center gap-1.5">' +
+            '<div class="w-10 h-10 rounded-full bg-[#06281E]/95 border border-[#D4AF37] flex items-center justify-center">' +
+              '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M17 11H7a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2zm-8 0V8a3 3 0 0 1 6 0v3" stroke="#FDE68A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
             '</div>' +
-          '</div>' +
-          '<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">5 Games &#9654;</span>' +
-        '</button>' +
+            '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider bg-[#06281E]/95 text-[#FDE68A] border border-[#D4AF37]/60">COMING SOON</span>' +
+          '</div>'
+        : '<span class="absolute bottom-2 left-2 px-2.5 py-0.5 rounded-lg text-[10px] font-black bg-[#FEF3C7] text-[#78350F] shadow">' + g.badge + '</span>';
 
-        /* Category 2: QAAF Quranic Games */
-        '<button type="button" onclick="window.selectMainGameCategory(\'qaaf_quran\')" class="flex items-center justify-between px-4 py-4 rounded-2xl border-2 transition cursor-pointer text-left ' +
-          (activeCat === "qaaf_quran"
-            ? "bg-amber-950/60 border-amber-400 text-white shadow-lg"
-            : "bg-[#111622] border-slate-800 hover:border-amber-500/50 text-slate-300") + '">' +
-          '<div class="flex items-center gap-3 min-w-0">' +
-            '<span class="text-2xl shrink-0">\ud83d\udcd6</span>' +
-            '<div class="min-w-0">' +
-              '<div class="text-sm sm:text-base font-extrabold truncate">2. QAAF Quranic Games</div>' +
-              '<div class="text-[11px] text-slate-400 truncate">Ayah-by-Ayah Interactive Games</div>' +
+      var actionBtn = isLocked
+        ? '<button type="button" onclick="window.openInstalledGameModal(\'' + g.id + '\')" class="w-full py-2 rounded-xl bg-slate-700 border border-[#D4AF37]/70 text-[#FDE68A] text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer">' +
+            '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M17 11H7a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2zm-8 0V8a3 3 0 0 1 6 0v3" stroke="#FDE68A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+            '<span>Coming Soon</span>' +
+          '</button>'
+        : '<button type="button" onclick="window.openInstalledGameModal(\'' + g.id + '\')" class="w-full py-2 rounded-xl bg-[#164e3a] hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer">' +
+            '<svg width="10" height="10" viewBox="0 0 24 24" fill="none"><polygon points="6,4 20,12 6,20" fill="#FFFFFF"/></svg>' +
+            '<span>Play Now</span>' +
+          '</button>';
+
+      return (
+        '<div class="rounded-2xl overflow-hidden border border-slate-800 bg-[#181818] flex flex-col justify-between shadow-lg hover:border-emerald-500/60 transition">' +
+          '<div onclick="window.openInstalledGameModal(\'' + g.id + '\')" class="relative aspect-[4/3] w-full bg-slate-900 overflow-hidden cursor-pointer">' +
+            '<img src="' + g.cover + '" alt="' + g.title + '" loading="lazy" class="w-full h-full object-cover ' + (isLocked ? 'opacity-45' : '') + '" />' +
+            lockOverlay +
+          '</div>' +
+          '<div class="p-3 flex flex-col flex-1 justify-between gap-2.5">' +
+            '<div>' +
+              '<div class="text-sm font-black text-white leading-snug line-clamp-2">' + g.title + '</div>' +
+              '<div class="text-[11px] text-slate-400 mt-0.5 line-clamp-2">' + g.subtitle + '</div>' +
             '</div>' +
+            actionBtn +
           '</div>' +
-          '<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">3 Games &#9662;</span>' +
-        '</button>' +
-
-        /* Category 3: QAAF 3D Games */
-        '<button type="button" onclick="window.selectMainGameCategory(\'qaaf_3d\')" class="flex items-center justify-between px-4 py-4 rounded-2xl border-2 transition cursor-pointer text-left ' +
-          (activeCat === "qaaf_3d"
-            ? "bg-sky-950/60 border-sky-400 text-white shadow-lg"
-            : "bg-[#111622] border-slate-800 hover:border-sky-500/50 text-slate-300") + '">' +
-          '<div class="flex items-center gap-3 min-w-0">' +
-            '<span class="text-2xl shrink-0">\ud83c\udfce\ufe0f</span>' +
-            '<div class="min-w-0">' +
-              '<div class="text-sm sm:text-base font-extrabold truncate">3. QAAF 3D Games</div>' +
-              '<div class="text-[11px] text-slate-400 truncate">3D Adventures for Older Kids</div>' +
-            '</div>' +
-          '</div>' +
-          '<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-sky-500/20 text-sky-300 border border-sky-500/30 shrink-0">2 Games &#9662;</span>' +
-        '</button>' +
-      '</div>';
-
-    var listHtml = "";
-    if (activeCat === "qaaf_quran" || activeCat === "qaaf_3d") {
-      var disabledMap = {};
-      try {
-        disabledMap = JSON.parse(localStorage.getItem("qaaf_disabled_games_map") || "{}") || {};
-      } catch (e) {}
-
-      var visibleGames = REAL_GAMES_CATALOG.filter(function(g) {
-        return g.mainCat === activeCat && !disabledMap[g.id];
-      });
-
-      listHtml = '<div class="col-span-full flex flex-col gap-2.5 mt-1">' +
-        visibleGames.map(function(g) {
-          return (
-            '<div onclick="window.openInstalledGameModal(\'' + g.id + '\')" ' +
-              'class="w-full bg-[#121824] hover:bg-[#182232] border border-slate-700/80 hover:border-amber-400 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 transition cursor-pointer shadow-md group">' +
-              '<div class="flex items-center gap-3 min-w-0">' +
-                '<span class="w-9 h-9 rounded-xl bg-slate-800/90 border border-slate-700 flex items-center justify-center text-lg shrink-0">' + g.icon + '</span>' +
-                '<span class="text-sm sm:text-base font-extrabold text-white group-hover:text-amber-300 transition truncate">' + g.title + '</span>' +
-              '</div>' +
-              '<span class="w-8 h-8 rounded-full bg-amber-500/20 group-hover:bg-amber-500 text-amber-300 group-hover:text-black flex items-center justify-center text-xs font-extrabold transition shrink-0">&#9654;</span>' +
-            '</div>'
-          );
-        }).join("") +
-      '</div>';
-    }
-
-    grid.className = "flex flex-col gap-2";
-    grid.innerHTML = catTabsHtml + listHtml;
+        '</div>'
+      );
+    }).join("");
   };
 
   window.openInstalledGameModal = function(gameId) {
     var game = REAL_GAMES_CATALOG.find(function(g) { return g.id === gameId; });
     if (!game) return;
+    if (game.comingSoon) {
+      alert(game.title + " is currently being upgraded and will be unlocked soon, InshaAllah!");
+      return;
+    }
 
     var activeLang = window.preferredContentLang || localStorage.getItem("qaaf_preferred_content_lang") || "ur";
     var gLang = (activeLang === "ar" || activeLang === "en") ? activeLang : "ur";
@@ -2090,22 +2106,19 @@
       modal.innerHTML =
         '<div class="h-11 bg-[#11151e] border-b border-emerald-500/30 px-3 sm:px-5 flex items-center justify-between shrink-0">' +
           '<div class="flex items-center gap-2 min-w-0">' +
-            '<span id="activeGameModalIcon" class="text-base">🎮</span>' +
             '<h3 id="activeGameModalTitle" class="text-xs sm:text-sm font-extrabold text-white truncate">QAAF Islamic Game</h3>' +
           '</div>' +
           '<button type="button" onclick="closeInstalledGameModal()" class="bg-rose-600 hover:bg-rose-500 text-white px-3 py-1 rounded-full text-xs font-extrabold shadow cursor-pointer">' +
-            '⬅️ Back to Games' +
+            'Back to Games' +
           '</button>' +
         '</div>' +
         '<iframe id="activeGameModalIframe" class="w-full flex-1 border-0 bg-[#080a0f]" allow="autoplay; fullscreen"></iframe>';
       document.body.appendChild(modal);
     }
 
-    var iconEl = document.getElementById("activeGameModalIcon");
     var titleEl = document.getElementById("activeGameModalTitle");
     var frameEl = document.getElementById("activeGameModalIframe");
 
-    if (iconEl) iconEl.innerText = game.icon || "🎮";
     if (titleEl) titleEl.innerText = game.title;
     if (frameEl) frameEl.src = targetSrc;
     modal.classList.remove("hidden");
@@ -5907,23 +5920,7 @@
     blockedByParent: false,
     externalFile: "./qaaf-games/games/coloring.html?v=115.0"
   };
-  var QAAF_CANVAS_GAME_OBJ = {
-    id: "g_qaaf_canvas",
-    slug: "qaaf-canvas",
-    category: "qaaf_simple",
-    icon: "🎨",
-    title: "QAAF Canvas (30 Stages)",
-    desc: "30 Stages Islamic Art, Arabic Coloring, Quran Recitation & Shareable Medals",
-    thumb: "./qaaf-games/game_qaaf_canvas.jpg",
-    size: "125 KB",
-    installed: true,
-    blockedByParent: false,
-    externalFile: "./qaaf-games/games/qaaf-canvas.html?v=20261212"
-  };
   if (typeof gamesData !== "undefined" && Array.isArray(gamesData)) {
-    if (!gamesData.some(function(g) { return g && (g.id === "g_qaaf_canvas" || g.slug === "qaaf-canvas"); })) {
-      gamesData.unshift(QAAF_CANVAS_GAME_OBJ);
-    }
     if (!gamesData.some(function(g) { return g && (g.id === "g_coloring" || g.slug === "coloring"); })) {
       gamesData.push(COLORING_GAME_OBJ);
     }
